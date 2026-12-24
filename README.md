@@ -5,9 +5,13 @@ signed with the **Shadowplay Studio** signature.
 
 - Shows all installed apps in a searchable grid (tap to launch)
 - Can be set as the Android **Home** launcher (HOME / LAUNCHER intent)
-- **⬇ Get Shadowplay Pack** button downloads `Shadowplay_fixed by mitchel.zip`
-  from Google Drive and extracts it on-device to
-  `Android/data/com.shadowplay.roleplay.launcher/files/shadowplay_pack/extracted/`
+- **⬇ Get Shadowplay Pack** button extracts the **full pack bundled inside
+  the APK** (~115 MB, works offline — no download) on-device to
+  `Android/data/com.shadowplay.roleplay.launcher/files/shadowplay_pack/extracted/`.
+  The pack is the extracted contents of `Shadowplay_fixed by mitchel.zip`
+  (92,393,469 bytes on Google Drive); CI embeds it into
+  `assets/shadowplay_pack/` at build time. That is why the release APK is
+  ~115 MB, not ~2 MB (a bare launcher build without the pack is ~2 MB).
 
 ## ⬇ Direct download (signed release APK)
 
@@ -35,6 +39,13 @@ first, every time you clean the project.
 Requirements: JDK 17, Android SDK 34. If `gradle/wrapper/gradle-wrapper.jar`
 is missing, run `gradle wrapper --gradle-version 8.2` once (after
 `./build_native.sh`).
+
+> **Note:** a plain local `./gradlew assembleRelease` produces the ~2 MB
+> launcher-only APK (the app then downloads the pack from Drive on first
+> tap). The ~115 MB full APK comes from GitHub Actions, which downloads the
+> Drive zip, verifies its MD5 (`c0e948b80c19217181c9eacac10352d6`), and
+> embeds the extracted pack as assets before building. To reproduce locally:
+> unzip the pack into `app/src/main/assets/shadowplay_pack/` first.
 
 ## Shadowplay Studio signature
 

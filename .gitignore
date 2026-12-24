@@ -17,3 +17,8 @@ captures/
 *.keystore
 *.jks
 *.p12
+
+# Bundled Shadowplay pack assets (~115 MB) - CI downloads the Drive zip and
+# extracts it into app/src/main/assets/shadowplay_pack/ at build time, so the
+# release APK contains everything. Never commit these generated files.
+/app/src/main/assets/

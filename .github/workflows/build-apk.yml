@@ -46,6 +46,78 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           cat local.properties
 
+      # Embed the FULL Shadowplay pack into the APK (~115 MB extracted).
+      # The runner downloads the Drive zip, verifies its MD5, and extracts it
+      # into app/src/main/assets/shadowplay_pack/ so the release APK contains
+      # everything (this is what makes the APK ~115 MB instead of ~2 MB).
+      # The lazy 2 MB build was only the launcher shell downloading the pack.
+      - name: Embed Shadowplay pack into APK (~115 MB)
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re, shutil, sys, urllib.request, zipfile
+          FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
+          EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
+          ZIP_PATH = "/tmp/Shadowplay_pack.zip"
+          DEST = "app/src/main/assets/shadowplay_pack"
+          def fetch(u):
+              req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=180)
+          url = f"https://drive.google.com/uc?export=download&id={FILE_ID}"
+          resp = fetch(url)
+          if (resp.headers.get_content_type() or "") == "text/html":
+              page = resp.read().decode("utf-8", "ignore")
+              resp.close()
+              m = re.search(r"confirm=([0-9A-Za-z_-]+)", page)
+              if not m:
+                  sys.exit("ERROR: Drive confirmation token not found")
+              print(f"Drive confirmation token: {m.group(1)}")
+              resp = fetch(url + "&confirm=" + m.group(1))
+          md5 = hashlib.md5()
+          done = 0
+          with open(ZIP_PATH, "wb") as out:
+              while True:
+                  chunk = resp.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  out.write(chunk)
+                  md5.update(chunk)
+                  done += len(chunk)
+                  if done % (10 * 1024 * 1024) < 1024 * 1024:
+                      print(f"downloaded {done // (1024*1024)} MB...")
+          resp.close()
+          print(f"zip size: {done} bytes, md5: {md5.hexdigest()}")
+          if md5.hexdigest() != EXPECTED_MD5:
+              sys.exit(f"ERROR: MD5 mismatch (expected {EXPECTED_MD5}) - refusing to embed the wrong pack")
+          if not zipfile.is_zipfile(ZIP_PATH):
+              sys.exit("ERROR: downloaded file is not a valid zip")
+          zf = zipfile.ZipFile(ZIP_PATH)
+          infos = zf.infolist()
+          total_uncompressed = sum(i.file_size for i in infos)
+          print(f"zip entries: {len(infos)}, uncompressed: {total_uncompressed} bytes ({total_uncompressed/1048576:.1f} MiB)")
+          if os.path.exists(DEST):
+              shutil.rmtree(DEST)
+          dest_root = os.path.realpath(DEST)
+          os.makedirs(dest_root, exist_ok=True)
+          count = 0
+          for info in infos:
+              if info.is_dir():
+                  continue
+              target = os.path.realpath(os.path.join(dest_root, info.filename))
+              if target != dest_root and not target.startswith(dest_root + os.sep):
+                  print(f"skip unsafe entry: {info.filename}")
+                  continue
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with zf.open(info) as src, open(target, "wb") as out:
+                  shutil.copyfileobj(src, out, 1024 * 1024)
+              count += 1
+          print(f"extracted {count} files into {DEST}")
+          PY
+          du -sh app/src/main/assets/shadowplay_pack
+          echo "bundled files:"; find app/src/main/assets/shadowplay_pack -type f | wc -l
+          SIZE_BYTES=$(du -sb app/src/main/assets/shadowplay_pack | cut -f1)
+          echo "bundled pack bytes: $SIZE_BYTES"
+          test "$SIZE_BYTES" -gt 50000000
+
       - name: Set up Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
         with:

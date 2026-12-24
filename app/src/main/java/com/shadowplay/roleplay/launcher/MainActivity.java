@@ -104,14 +104,21 @@ public class MainActivity extends AppCompatActivity {
         status.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
-        status.setText("Starting download of " + PACK_NAME + "…");
+        // The release APK bundles the full pack (~115 MB) in its assets, so
+        // this is an offline extract. Only a build without bundled assets
+        // (e.g. local ./gradlew) falls back to downloading from Drive.
+        boolean bundled = PackDownloader.hasBundledPack(this);
+        status.setText(bundled
+                ? "Extracting bundled Shadowplay pack (offline)…"
+                : "Starting download of " + PACK_NAME + "…");
         new Thread(() -> {
-            PackDownloader.Result r = PackDownloader.downloadAndExtract(
-                    this, PACK_URL, PACK_NAME,
-                    p -> runOnUiThread(() -> {
+            PackDownloader.Progress progressUi = p -> runOnUiThread(() -> {
                         progress.setProgress(p);
-                        status.setText("Downloading… " + p + "%");
-                    }));
+                        status.setText((bundled ? "Extracting… " : "Downloading… ") + p + "%");
+                    });
+            PackDownloader.Result r = bundled
+                    ? PackDownloader.extractBundledPack(this, progressUi)
+                    : PackDownloader.downloadAndExtract(this, PACK_URL, PACK_NAME, progressUi);
             new Handler(Looper.getMainLooper()).post(() -> {
                 progress.setVisibility(View.GONE);
                 if (r.success) {
@@ -119,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, "Shadowplay pack extracted!", Toast.LENGTH_LONG).show();
                 } else {
                     status.setText("✗ " + r.message);
-                    Toast.makeText(this, "Download failed: " + r.message, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Pack failed: " + r.message, Toast.LENGTH_LONG).show();
                 }
             });
         }).start();
