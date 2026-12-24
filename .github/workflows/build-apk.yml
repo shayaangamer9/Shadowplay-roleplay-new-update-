@@ -52,15 +52,6 @@ jobs:
         run: |
           gradle assembleRelease --stacktrace 2>&1 | tee build.log
 
-      - name: Report build log tail
-        if: failure()
-        run: |
-          echo "## Build log (tail)" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 50 build.log 2>/dev/null | while IFS= read -r line; do echo "::error::$line"; done || true
-
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,7 +61,13 @@ jobs:
           if-no-files-found: ignore
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk
+        run: |
+          find app/build/outputs -type f | sort
+          APK="$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)"
+          echo "Found APK at: $APK"
+          test -n "$APK"
+          cp "$APK" Shadowplay-Launcher.apk
+          ls -lh Shadowplay-Launcher.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -78,3 +75,12 @@ jobs:
           name: Shadowplay-Launcher-APK
           path: Shadowplay-Launcher.apk
           if-no-files-found: error
+
+      - name: Report build log tail
+        if: failure()
+        run: |
+          echo "## Build log (tail)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 50 build.log 2>/dev/null | while IFS= read -r line; do echo "::error::$line"; done || true
