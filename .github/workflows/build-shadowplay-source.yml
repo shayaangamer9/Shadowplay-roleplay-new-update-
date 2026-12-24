@@ -215,8 +215,8 @@ jobs:
           cat build.log
           cp build.log "$GITHUB_WORKSPACE/build.log" || true
           if [ "$status" -ne 0 ]; then
-            head -n 25 build.log | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLEHEAD $l"; done || true
-            grep -i -m 8 -E "what went wrong|error:|exception|failed" build.log | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLE $l"; done || true
+            grep -A 14 "What went wrong" build.log | head -n 15 | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLE $l"; done || true
+            tail -n 12 build.log | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLETAIL $l"; done || true
           fi
           echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
