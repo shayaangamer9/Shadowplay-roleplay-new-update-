@@ -208,10 +208,16 @@ jobs:
       - name: Build release APK (assembleRelease)
         run: |
           cd "$SRC"
+          # The zip's gradlew has CRLF endings (dies instantly on Linux)
+          sed -i 's/\r$//' gradlew gradle/wrapper/gradle-wrapper.properties || true
           status=0
           bash gradlew assembleRelease --stacktrace > build.log 2>&1 || status=$?
           cat build.log
           cp build.log "$GITHUB_WORKSPACE/build.log" || true
+          if [ "$status" -ne 0 ]; then
+            head -n 25 build.log | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLEHEAD $l"; done || true
+            grep -i -m 8 -E "what went wrong|error:|exception|failed" build.log | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLE $l"; done || true
+          fi
           echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
 
