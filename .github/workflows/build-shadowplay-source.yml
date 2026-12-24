@@ -197,6 +197,10 @@ jobs:
           JOBS=4 bash build_native.sh > native.log 2>&1 || status=$?
           cat native.log
           cp native.log "$GITHUB_WORKSPACE/native.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo "--- native errors ---"
+            sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' native.log | grep -i -m 12 "error" | cut -c1-300 | while IFS= read -r l; do echo "::error::NATIVE $l"; done || true
+          fi
           echo "NATIVE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
           ls -lh app/src/main/jniLibs/arm64-v8a/libmultirium-client.so app/src/main/jniLibs/armeabi-v7a/libmultirium-client.so
@@ -262,7 +266,7 @@ jobs:
       - name: Report diagnostics
         if: failure()
         run: |
-          for f in sdk.log embed.log native.log build.log; do
+          for f in native.log build.log embed.log sdk.log; do
             echo "::error::--- $f (tail) ---"
-            tail -n 40 "$f" 2>/dev/null | while IFS= read -r l; do echo "::error::$f $l"; done || true
+            tail -n 12 "$f" 2>/dev/null | sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' | cut -c1-300 | while IFS= read -r l; do echo "::error::$f $l"; done || true
           done
