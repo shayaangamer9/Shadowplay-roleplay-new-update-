@@ -21,11 +21,13 @@ jobs:
 
       # Install the Android SDK command-line tools if the runner does not
       # already provide sdkmanager, then install API 34 + build-tools.
+      # Persist ANDROID_HOME so later steps (Gradle/AGP) can find the SDK.
       - name: Install Android SDK packages
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           if ! command -v sdkmanager >/dev/null 2>&1; then
             echo "sdkmanager not found - installing Android command line tools..."
             mkdir -p "$ANDROID_HOME/cmdline-tools"
@@ -45,13 +47,27 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.2 --distribution-type bin
-
+      # Build directly with the installed Gradle (no wrapper generation step).
       - name: Build release APK
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          gradle assembleRelease --stacktrace 2>&1 | tee build.log
+
+      - name: Report build log tail
+        if: failure()
+        run: |
+          echo "## Build log (tail)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 50 build.log 2>/dev/null | while IFS= read -r line; do echo "::error::$line"; done || true
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk
