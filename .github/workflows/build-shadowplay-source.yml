@@ -53,9 +53,29 @@ jobs:
           fi
           command -v sdkmanager
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "cmake;3.22.1" "ndk;26.3.11584823"
-          ls "$ANDROID_HOME/ndk/26.3.11584823/build/cmake/android.toolchain.cmake"
-          cmake --version | head -1
+          : > sdk.log
+          for pkg in "platforms;android-34" "build-tools;34.0.0" "platform-tools" "cmake;3.22.1" "ndk;26.3.11584823"; do
+            echo "=== sdkmanager install $pkg ===" | tee -a sdk.log
+            st=0
+            sdkmanager "$pkg" >> sdk.log 2>&1 || st=$?
+            echo "install $pkg exit=$st" | tee -a sdk.log
+          done
+          echo "=== sdkmanager --list_installed ===" | tee -a sdk.log
+          sdkmanager --list_installed >> sdk.log 2>&1 || true
+          cat sdk.log
+          echo "--- required path checks ---"
+          ls -lh "$ANDROID_HOME/platforms/android-34/android.jar" "$ANDROID_HOME/build-tools/34.0.0/aapt" || true
+          if [ ! -f "$ANDROID_HOME/ndk/26.3.11584823/build/cmake/android.toolchain.cmake" ]; then
+            FOUND_NDK="$(find "$ANDROID_HOME/ndk" -mindepth 2 -path '*/build/cmake/android.toolchain.cmake' 2>/dev/null | head -n 1)"
+            if [ -n "$FOUND_NDK" ]; then
+              FOUND_NDK_DIR="$(dirname "$(dirname "$(dirname "$FOUND_NDK")")")"
+              echo "Pinned NDK missing - using installed NDK at $FOUND_NDK_DIR"
+              echo "ANDROID_NDK_HOME=$FOUND_NDK_DIR" >> "$GITHUB_ENV"
+              echo "ANDROID_NDK_ROOT=$FOUND_NDK_DIR" >> "$GITHUB_ENV"
+            fi
+          fi
+          ls "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" || ls "$ANDROID_HOME"/ndk/*/build/cmake/android.toolchain.cmake
+          { command -v cmake && cmake --version | head -n 1; } || ls "$ANDROID_HOME"/cmake/*/bin/cmake
 
       # Download the source zip from Drive (handling the virus-scan warning
       # form: GET with confirm+uuid+export+id query params), verify MD5,
@@ -216,6 +236,7 @@ jobs:
         with:
           name: shadowplay-source-logs
           path: |
+            sdk.log
             embed.log
             native.log
             build.log
@@ -241,7 +262,7 @@ jobs:
       - name: Report diagnostics
         if: failure()
         run: |
-          for f in embed.log native.log build.log; do
+          for f in sdk.log embed.log native.log build.log; do
             echo "::error::--- $f (tail) ---"
             tail -n 40 "$f" 2>/dev/null | while IFS= read -r l; do echo "::error::$f $l"; done || true
           done
