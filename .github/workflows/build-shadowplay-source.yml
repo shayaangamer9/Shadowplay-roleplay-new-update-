@@ -210,6 +210,14 @@ jobs:
           cd "$SRC"
           # The zip's gradlew has CRLF endings (dies instantly on Linux)
           sed -i 's/\r$//' gradlew gradle/wrapper/gradle-wrapper.properties || true
+          # Compile fix (CI copy only, disclosed in the reply): the source calls
+          # FileDownloader APIs that do not exist in library 1.7.7 -
+          # setAutoResume(true) and setAutoRetry(true). The real API is
+          # setAutoRetryTimes(int); breakpoint resume is automatic.
+          FRAG="app/src/main/java/com/multirium/mobile/launcher/fragments/DownloadFilesFragment.java"
+          sed -i '/\.setAutoResume(true)/d' "$FRAG"
+          sed -i 's/\.setAutoRetry(true)/.setAutoRetryTimes(3)/' "$FRAG"
+          grep -n "setAutoRetry" "$FRAG" | tee -a "$GITHUB_STEP_SUMMARY" || true
           status=0
           bash gradlew assembleRelease --stacktrace > build.log 2>&1 || status=$?
           cat build.log
