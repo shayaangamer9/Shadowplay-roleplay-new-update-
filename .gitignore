@@ -22,3 +22,8 @@ captures/
 # extracts it into app/src/main/assets/shadowplay_pack/ at build time, so the
 # release APK contains everything. Never commit these generated files.
 /app/src/main/assets/
+
+# Local Drive download + unpacked Shadowplay source (fetched from Drive in CI
+# at build time; the source zip even contains the private p12 signing key)
+/google_drive/
+/source_unpacked/

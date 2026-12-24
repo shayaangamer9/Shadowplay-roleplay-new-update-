@@ -1,0 +1,247 @@
+name: Build Shadowplay Source APK
+
+# Builds the REAL Shadowplay source project (downloaded from Google Drive in
+# the runner) exactly as specified:
+#   ./build_native.sh        (project's native gate: NDK/CMake + stamp file)
+#   ./gradlew assembleRelease
+# Signing uses the project's own keystore/shadowplay-release.p12 +
+# keystore.properties, which arrive inside the Drive zip - the private key
+# and its password are never committed to git.
+# Output: app/build/outputs/apk/release/app-release.apk in the source tree,
+# published here as the single release asset of tag source-v1.0.0-216.
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11584823" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11584823" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            echo "sdkmanager not found - installing Android command line tools..."
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -sSL -o /tmp/cmdtools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf /tmp/cmdtools-extract
+            unzip -q -o /tmp/cmdtools.zip -d /tmp/cmdtools-extract
+            mv /tmp/cmdtools-extract/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          command -v sdkmanager
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "cmake;3.22.1" "ndk;26.3.11584823"
+          ls "$ANDROID_HOME/ndk/26.3.11584823/build/cmake/android.toolchain.cmake"
+          cmake --version | head -1
+
+      # Download the source zip from Drive (handling the virus-scan warning
+      # form: GET with confirm+uuid+export+id query params), verify MD5,
+      # extract, and locate the project root (folder with app/build.gradle).
+      - name: Download and unpack Shadowplay source from Drive
+        run: |
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee embed.log
+          import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
+          FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
+          EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
+          ZIP_PATH = "/tmp/shadowplay-source.zip"
+          DEST = "/tmp/shadowplay-src"
+          def fetch(u, data=None):
+              req = urllib.request.Request(u, data=data, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=180)
+          def open_download():
+              candidates = [
+                  f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download",
+                  f"https://drive.google.com/uc?export=download&id={FILE_ID}",
+              ]
+              for cand in candidates:
+                  print(f"GET {cand}")
+                  try:
+                      resp = fetch(cand)
+                  except Exception as e:
+                      print(f"  failed: {type(e).__name__}: {e}")
+                      continue
+                  ctype = resp.headers.get_content_type() or ""
+                  print(f"  -> {resp.status} content-type={ctype} length={resp.headers.get('Content-Length')}")
+                  if ctype != "text/html":
+                      return resp
+                  page = resp.read().decode("utf-8", "ignore")
+                  resp.close()
+                  inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
+                  action_m = re.search(r'action="([^"]+)"', page)
+                  token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  attempts = []
+                  if action_m and inputs:
+                      action_url = html.unescape(action_m.group(1))
+                      print(f"  warning form: action={action_url} fields={sorted(inputs.keys())}")
+                      attempts.append(("GET form", action_url + "?" + urllib.parse.urlencode(inputs), None))
+                      attempts.append(("POST form", action_url, urllib.parse.urlencode(inputs).encode()))
+                  if token_m:
+                      u2 = f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download&confirm={token_m.group(1)}"
+                      if inputs.get("uuid"):
+                          u2 += "&uuid=" + urllib.parse.quote(inputs["uuid"])
+                      attempts.append(("GET token", u2, None))
+                  for label, u2, data2 in attempts:
+                      print(f"  trying {label}")
+                      try:
+                          resp2 = fetch(u2, data=data2)
+                      except Exception as e:
+                          print(f"  {label} failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          print(f"  {label} -> binary {resp2.headers.get('Content-Length')} bytes")
+                          return resp2
+                      resp2.read(2048)
+                      resp2.close()
+                  print("  no usable confirm token/form on this page")
+              return None
+          resp = open_download()
+          if resp is None:
+              sys.exit("ERROR: could not obtain the source zip from Google Drive")
+          md5 = hashlib.md5()
+          done = 0
+          with open(ZIP_PATH, "wb") as out:
+              while True:
+                  chunk = resp.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  out.write(chunk)
+                  md5.update(chunk)
+                  done += len(chunk)
+          resp.close()
+          print(f"zip size: {done} bytes, md5: {md5.hexdigest()}")
+          if md5.hexdigest() != EXPECTED_MD5:
+              sys.exit("ERROR: MD5 mismatch - refusing to build the wrong file")
+          if not zipfile.is_zipfile(ZIP_PATH):
+              sys.exit("ERROR: downloaded file is not a valid zip")
+          if os.path.exists(DEST):
+              shutil.rmtree(DEST)
+          dest_root = os.path.realpath(DEST)
+          os.makedirs(dest_root, exist_ok=True)
+          zf = zipfile.ZipFile(ZIP_PATH)
+          count = 0
+          for info in zf.infolist():
+              if info.is_dir():
+                  continue
+              target = os.path.realpath(os.path.join(dest_root, info.filename))
+              if target != dest_root and not target.startswith(dest_root + os.sep):
+                  continue
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with zf.open(info) as src, open(target, "wb") as out:
+                  shutil.copyfileobj(src, out, 1024 * 1024)
+              count += 1
+          print(f"extracted {count} files into {DEST}")
+          PY
+          SRC="$(find /tmp/shadowplay-src -name build.gradle -path '*/app/build.gradle' | head -n 1)"
+          SRC="$(dirname "$(dirname "$SRC")")"
+          echo "PROJECT_ROOT=$SRC"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_HOME" > "$SRC/local.properties"
+          echo "--- package / version (from app/build.gradle) ---"
+          grep -E "namespace|applicationId|versionCode|versionName" "$SRC/app/build.gradle" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "--- app_name ---"
+          grep -h "app_name" "$SRC/app/src/main/res/values/strings.xml" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "--- signing (p12 from the source zip; password never printed) ---"
+          ls -lh "$SRC/keystore/shadowplay-release.p12"
+          grep -E "^(storeFile|keyAlias)" "$SRC/keystore.properties" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Project gate: app/build.gradle preBuild refuses to build until the
+      # native client is rebuilt and stamped by build_native.sh.
+      - name: Native build (build_native.sh)
+        run: |
+          cd "$SRC"
+          status=0
+          JOBS=4 bash build_native.sh > native.log 2>&1 || status=$?
+          cat native.log
+          cp native.log "$GITHUB_WORKSPACE/native.log" || true
+          echo "NATIVE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+          ls -lh app/src/main/jniLibs/arm64-v8a/libmultirium-client.so app/src/main/jniLibs/armeabi-v7a/libmultirium-client.so
+
+      - name: Build release APK (assembleRelease)
+        run: |
+          cd "$SRC"
+          status=0
+          bash gradlew assembleRelease --stacktrace > build.log 2>&1 || status=$?
+          cat build.log
+          cp build.log "$GITHUB_WORKSPACE/build.log" || true
+          echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+
+      - name: Verify APK, signature and badging
+        run: |
+          APK="$SRC/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          ls -lh "$APK"
+          cp "$APK" app-release.apk
+          sha256sum app-release.apk | tee -a "$GITHUB_STEP_SUMMARY"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK" | tee signature.log
+          cat signature.log >> "$GITHUB_STEP_SUMMARY"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | head -n 5 | tee badging.log
+          cat badging.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowplay-source-apk
+          path: app-release.apk
+          if-no-files-found: error
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowplay-source-logs
+          path: |
+            embed.log
+            native.log
+            build.log
+            signature.log
+            badging.log
+          if-no-files-found: ignore
+
+      - name: Publish release with direct download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="source-v1.0.0-216"
+          NOTES="Shadowplay RP source build (com.shadowplay.rp, versionCode 216, versionName 1.0.0), signed with the Shadowplay Studio release keystore (keystore/shadowplay-release.p12 from the source zip, alias shadowplay)."
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v1.0.0 (216) - Shadowplay Studio signed" --notes "$NOTES"
+          fi
+          echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report diagnostics
+        if: failure()
+        run: |
+          for f in embed.log native.log build.log; do
+            echo "::error::--- $f (tail) ---"
+            tail -n 40 "$f" 2>/dev/null | while IFS= read -r l; do echo "::error::$f $l"; done || true
+          done
