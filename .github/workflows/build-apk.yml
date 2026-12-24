@@ -53,25 +53,71 @@ jobs:
       # The lazy 2 MB build was only the launcher shell downloading the pack.
       - name: Embed Shadowplay pack into APK (~115 MB)
         run: |
-          python3 - <<'PY'
-          import hashlib, os, re, shutil, sys, urllib.request, zipfile
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee embed.log
+          import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
           FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
           EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
           ZIP_PATH = "/tmp/Shadowplay_pack.zip"
           DEST = "app/src/main/assets/shadowplay_pack"
-          def fetch(u):
-              req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+          def fetch(u, data=None):
+              req = urllib.request.Request(u, data=data, headers={"User-Agent": "Mozilla/5.0"})
               return urllib.request.urlopen(req, timeout=180)
-          url = f"https://drive.google.com/uc?export=download&id={FILE_ID}"
-          resp = fetch(url)
-          if (resp.headers.get_content_type() or "") == "text/html":
-              page = resp.read().decode("utf-8", "ignore")
-              resp.close()
-              m = re.search(r"confirm=([0-9A-Za-z_-]+)", page)
-              if not m:
-                  sys.exit("ERROR: Drive confirmation token not found")
-              print(f"Drive confirmation token: {m.group(1)}")
-              resp = fetch(url + "&confirm=" + m.group(1))
+          def open_download():
+              candidates = [
+                  f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download",
+                  f"https://drive.google.com/uc?export=download&id={FILE_ID}",
+              ]
+              for cand in candidates:
+                  print(f"GET {cand}")
+                  try:
+                      resp = fetch(cand)
+                  except Exception as e:
+                      print(f"  failed: {type(e).__name__}: {e}")
+                      continue
+                  ctype = resp.headers.get_content_type() or ""
+                  print(f"  -> {resp.status} content-type={ctype} length={resp.headers.get('Content-Length')}")
+                  if ctype != "text/html":
+                      return resp
+                  page = resp.read().decode("utf-8", "ignore")
+                  resp.close()
+                  print("  HTML snippet: " + re.sub(r"\s+", " ", page)[:1200])
+                  inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
+                  action_m = re.search(r'action="([^"]+)"', page)
+                  token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  if action_m and inputs:
+                      action_url = html.unescape(action_m.group(1))
+                      print(f"  posting warning form to {action_url} fields={sorted(inputs.keys())}")
+                      try:
+                          resp2 = fetch(action_url, data=urllib.parse.urlencode(inputs).encode())
+                      except Exception as e:
+                          print(f"  form post failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          return resp2
+                      print("  form post still returned HTML")
+                      resp2.read(2048)
+                      resp2.close()
+                      continue
+                  if token_m:
+                      token = token_m.group(1)
+                      print(f"  confirm token: {token}")
+                      u2 = f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download&confirm={token}"
+                      try:
+                          resp2 = fetch(u2)
+                      except Exception as e:
+                          print(f"  token fetch failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          return resp2
+                      resp2.read(2048)
+                      resp2.close()
+                  print("  no usable confirm token/form on this page")
+              return None
+          resp = open_download()
+          if resp is None:
+              sys.exit("ERROR: could not obtain the zip from Google Drive (see embed log above)")
+          print(f"downloading zip: content-type={resp.headers.get_content_type()} length={resp.headers.get('Content-Length')}")
           md5 = hashlib.md5()
           done = 0
           with open(ZIP_PATH, "wb") as out:
@@ -234,3 +280,5 @@ jobs:
           find . -name "*.apk" -type f 2>/dev/null | while IFS= read -r f; do echo "::error::APKFOUND $f"; done
           grep -A 20 "What went wrong" build.log 2>/dev/null | while IFS= read -r l; do echo "::error::GW $l"; done || true
           tail -n 30 build.log 2>/dev/null | while IFS= read -r l; do echo "::error::TAIL $l"; done || true
+          echo "::error::--- embed.log ---"
+          tail -n 60 embed.log 2>/dev/null | while IFS= read -r l; do echo "::error::EMBED $l"; done || true
