@@ -14,20 +14,11 @@ android {
         versionName "1.0"
     }
 
-    signingConfigs {
-        // Debug key makes the release APK directly installable (sideload).
-        // Replace with your own release keystore before Play Store publishing.
-        debug {
-            storeFile file(debug.keyStoreFilePath)
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-        }
-    }
-
+    // No custom signing config: the debug build type is signed automatically
+    // with the standard Android debug key, so the debug APK installs directly.
+    // For a Play Store release, add your own release keystore here.
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -27,8 +27,8 @@ Requirements: JDK 17, Android SDK 34.
 
 ```bash
 gradle wrapper --gradle-version 8.2   # if gradle/wrapper/gradle-wrapper.jar is missing
-./gradlew assembleRelease
-# APK: app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug
+# APK: app/build/outputs/apk/debug/app-debug.apk  (signed, installs directly)
 ```
 
 Or just open the project in Android Studio and press **Run**.

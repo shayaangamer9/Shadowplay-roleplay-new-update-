@@ -48,9 +48,12 @@ jobs:
           gradle-version: "8.2"
 
       # Build directly with the installed Gradle (no wrapper generation step).
-      - name: Build release APK
+      # assembleDebug produces an APK signed with the standard debug key,
+      # which Android installs directly (sideload-ready).
+      - name: Build APK
         run: |
-          gradle assembleRelease --stacktrace 2>&1 | tee build.log
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee build.log
 
       - name: Upload build log
         if: always()
