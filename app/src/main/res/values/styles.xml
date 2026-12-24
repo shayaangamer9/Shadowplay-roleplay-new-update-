@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ShadowplayLauncher" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/shadow_purple</item>
+        <item name="colorPrimaryDark">@color/shadow_bg</item>
+        <item name="colorAccent">@color/shadow_teal</item>
+        <item name="android:windowBackground">@color/shadow_bg</item>
+        <item name="android:statusBarColor">@color/shadow_bg</item>
+    </style>
+</resources>

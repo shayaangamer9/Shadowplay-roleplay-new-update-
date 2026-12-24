@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="shadow_bg">#0B0B14</color>
+    <color name="shadow_purple">#7C3AED</color>
+    <color name="shadow_teal">#22D3EE</color>
+    <color name="shadow_text">#ECECFF</color>
+    <color name="shadow_subtext">#9AA0C7</color>
+    <color name="shadow_card">#1B1B33</color>
+    <color name="ic_launcher_background">#7C3AED</color>
+</resources>
