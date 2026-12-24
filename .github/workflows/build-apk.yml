@@ -50,25 +50,30 @@ jobs:
       # Build directly with the installed Gradle (no wrapper generation step).
       # assembleDebug produces an APK signed with the standard debug key,
       # which Android installs directly (sideload-ready).
+      # Capture the exit code explicitly (no pipe to tee) so failures surface.
       - name: Build APK
         run: |
-          set -o pipefail
-          gradle assembleDebug --stacktrace 2>&1 | tee build.log
-
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
+          status=0
+          gradle assembleDebug --stacktrace > build.log 2>&1 || status=$?
+          cat build.log
+          echo "GRADLE_EXIT=$status"
+          echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
+          find . -name "*.apk" -type f 2>/dev/null | sort >> "$GITHUB_STEP_SUMMARY" || true
+          test "$status" -eq 0
 
       - name: Rename APK
         run: |
-          find app/build/outputs -type f | sort
-          APK="$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)"
-          echo "Found APK at: $APK"
-          test -n "$APK"
+          set +o pipefail || true
+          echo "--- workspace top level ---"
+          ls -la || true
+          echo "--- app/build/outputs tree ---"
+          find app/build/outputs -type f 2>/dev/null | sort || true
+          echo "--- all apks in workspace ---"
+          find . -name "*.apk" -type f 2>/dev/null | sort || true
+          APK="$(find . -path ./app/build -prune -o -name 'app-debug.apk' -type f -print 2>/dev/null | head -n 1)"
+          if [ -z "$APK" ]; then APK="$(find app/build -name '*.apk' -type f 2>/dev/null | head -n 1)"; fi
+          echo "APK=[$APK]"
+          if [ -z "$APK" ]; then echo "::error::No APK found in workspace"; exit 1; fi
           cp "$APK" Shadowplay-Launcher.apk
           ls -lh Shadowplay-Launcher.apk
 
@@ -79,11 +84,19 @@ jobs:
           path: Shadowplay-Launcher.apk
           if-no-files-found: error
 
-      - name: Report build log tail
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Report diagnostics
         if: failure()
         run: |
-          echo "## Build log (tail)" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 50 build.log 2>/dev/null | while IFS= read -r line; do echo "::error::$line"; done || true
+          echo "::error::GRADLE_EXIT summary and apk search:"
+          find . -name "*.apk" -type f 2>/dev/null | while IFS= read -r f; do echo "::error::APKFOUND $f"; done
+          ls -la app 2>/dev/null | while IFS= read -r l; do echo "::error::LSAPP $l"; done || true
+          grep -A 20 "What went wrong" build.log 2>/dev/null | while IFS= read -r l; do echo "::error::GW $l"; done || true
+          tail -n 30 build.log 2>/dev/null | while IFS= read -r l; do echo "::error::TAIL $l"; done || true
