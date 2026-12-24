@@ -2,3 +2,27 @@
 plugins {
     id 'com.android.application' version '8.2.2' apply false
 }
+
+// ===========================================================================
+// MANDATORY native-build marker gate
+// ---------------------------------------------------------------------------
+// ./build_native.sh must be run before ANY Gradle invocation. It performs
+// the native build step and stamps the `.native-built` marker. Without the
+// marker, every Gradle task (including wrapper generation and assembleRelease)
+// is blocked here with a clear error.
+// ===========================================================================
+def nativeMarker = file('.native-built')
+if (!nativeMarker.exists()) {
+    throw new GradleException(
+        "\n" +
+        "================================================================\n" +
+        "  SHADOWPLAY: native build marker missing - Gradle is BLOCKED.\n" +
+        "  Run the mandatory native build first:\n" +
+        "\n" +
+        "      ./build_native.sh\n" +
+        "\n" +
+        "  then re-run your Gradle command, e.g.:\n" +
+        "\n" +
+        "      ./gradlew assembleRelease\n" +
+        "================================================================\n")
+}

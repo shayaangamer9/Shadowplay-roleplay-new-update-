@@ -5,6 +5,10 @@ on:
     branches: ["**"]
   workflow_dispatch:
 
+# Needed so the workflow can publish the GitHub Release (direct APK link)
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -47,41 +51,80 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      # Build directly with the installed Gradle (no wrapper generation step).
-      # assembleDebug produces an APK signed with the standard debug key,
-      # which Android installs directly (sideload-ready).
-      # Capture the exit code explicitly (no pipe to tee) so failures surface.
-      - name: Build APK
+      # ===================================================================
+      # MANDATORY STEP 1: native build + marker (Gradle blocks without it)
+      # ===================================================================
+      - name: Native build (mandatory)
         run: |
+          chmod +x build_native.sh
+          ./build_native.sh
+          cat .native-built
+
+      # Generate the wrapper jar (not committed), now that the marker exists
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.2 --distribution-type bin
+
+      # SHADOWPLAY STUDIO SIGNATURE
+      # If the SHADOWPLAY_KEYSTORE_BASE64 secret exists, restore the stable
+      # Shadowplay Studio keystore from it. Otherwise generate a fresh
+      # "Shadowplay Studio" keystore for this run (see README to make the
+      # signature stable across builds by adding the secret).
+      - name: Prepare Shadowplay Studio signing keystore
+        env:
+          SHADOWPLAY_KEYSTORE_BASE64: ${{ secrets.SHADOWPLAY_KEYSTORE_BASE64 }}
+          SHADOWPLAY_KEYSTORE_PASSWORD: ${{ secrets.SHADOWPLAY_KEYSTORE_PASSWORD }}
+          SHADOWPLAY_KEY_PASSWORD: ${{ secrets.SHADOWPLAY_KEY_PASSWORD }}
+          SHADOWPLAY_KEY_ALIAS: ${{ secrets.SHADOWPLAY_KEY_ALIAS }}
+        run: |
+          if [ -n "$SHADOWPLAY_KEYSTORE_BASE64" ]; then
+            echo "Restoring Shadowplay Studio keystore from secret..."
+            echo "$SHADOWPLAY_KEYSTORE_BASE64" | base64 -d > shadowplay-studio.keystore
+          else
+            echo "No SHADOWPLAY_KEYSTORE_BASE64 secret - generating a fresh Shadowplay Studio keystore for this run..."
+            keytool -genkeypair -v \
+              -keystore shadowplay-studio.keystore \
+              -alias shadowplay-studio \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass shadowplay -keypass shadowplay \
+              -dname "CN=Shadowplay Studio, OU=Shadowplay Studio, O=Shadowplay Studio, L=Bengaluru, ST=Karnataka, C=IN" \
+              -storetype PKCS12
+            echo "SHADOWPLAY_KEYSTORE_PASSWORD=shadowplay" >> "$GITHUB_ENV"
+            echo "SHADOWPLAY_KEY_PASSWORD=shadowplay" >> "$GITHUB_ENV"
+            echo "SHADOWPLAY_KEY_ALIAS=shadowplay-studio" >> "$GITHUB_ENV"
+          fi
+          ls -lh shadowplay-studio.keystore
+
+      # ===================================================================
+      # MANDATORY STEP 2: signed release APK
+      #   -> app/build/outputs/apk/release/app-release.apk
+      # ===================================================================
+      - name: Build signed release APK (assembleRelease)
+        run: |
+          chmod +x gradlew
           status=0
-          gradle assembleDebug --stacktrace > build.log 2>&1 || status=$?
+          ./gradlew assembleRelease --stacktrace > build.log 2>&1 || status=$?
           cat build.log
           echo "GRADLE_EXIT=$status"
           echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           find . -name "*.apk" -type f 2>/dev/null | sort >> "$GITHUB_STEP_SUMMARY" || true
           test "$status" -eq 0
 
-      - name: Rename APK
+      - name: Verify release APK + Shadowplay Studio signature
         run: |
-          set +o pipefail || true
-          echo "--- workspace top level ---"
-          ls -la || true
-          echo "--- app/build/outputs tree ---"
-          find app/build/outputs -type f 2>/dev/null | sort || true
-          echo "--- all apks in workspace ---"
-          find . -name "*.apk" -type f 2>/dev/null | sort || true
-          APK="$(find . -path ./app/build -prune -o -name 'app-debug.apk' -type f -print 2>/dev/null | head -n 1)"
-          if [ -z "$APK" ]; then APK="$(find app/build -name '*.apk' -type f 2>/dev/null | head -n 1)"; fi
-          echo "APK=[$APK]"
-          if [ -z "$APK" ]; then echo "::error::No APK found in workspace"; exit 1; fi
-          cp "$APK" Shadowplay-Launcher.apk
+          ls -lh app/build/outputs/apk/release/
+          test -f app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk
           ls -lh Shadowplay-Launcher.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk | tee signature.log
+          cat signature.log >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Shadowplay-Launcher-APK
-          path: Shadowplay-Launcher.apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            Shadowplay-Launcher.apk
           if-no-files-found: error
 
       - name: Upload build log
@@ -92,11 +135,32 @@ jobs:
           path: build.log
           if-no-files-found: ignore
 
+      # Publish a GitHub Release -> stable DIRECT download link:
+      # https://github.com/shayaangamer9/Shadowplay-roleplay-new-update-/releases/download/v1/app-release.apk
+      - name: Publish release with direct download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="v1"
+          NOTES="Shadowplay Launcher - signed with the Shadowplay Studio signature.
+          Install: download app-release.apk below, allow 'Install unknown apps', open it to install.
+          Then open the launcher and tap 'Get Shadowplay Pack' to download + extract the pack."
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG exists - replacing assets..."
+            gh release upload "$TAG" app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk --repo "$REPO" --clobber
+          else
+            echo "Creating release $TAG..."
+            gh release create "$TAG" app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk --repo "$REPO" --title "Shadowplay Launcher v1 (Shadowplay Studio signed)" --notes "$NOTES"
+          fi
+          echo "## Direct download" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$REPO/releases/download/$TAG/Shadowplay-Launcher.apk" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report diagnostics
         if: failure()
         run: |
           echo "::error::GRADLE_EXIT summary and apk search:"
           find . -name "*.apk" -type f 2>/dev/null | while IFS= read -r f; do echo "::error::APKFOUND $f"; done
-          ls -la app 2>/dev/null | while IFS= read -r l; do echo "::error::LSAPP $l"; done || true
           grep -A 20 "What went wrong" build.log 2>/dev/null | while IFS= read -r l; do echo "::error::GW $l"; done || true
           tail -n 30 build.log 2>/dev/null | while IFS= read -r l; do echo "::error::TAIL $l"; done || true

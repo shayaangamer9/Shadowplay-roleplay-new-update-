@@ -1,6 +1,7 @@
 # Shadowplay-roleplay-new-update-
 
-**Shadowplay Launcher** — a complete Android launcher app built from source.
+**Shadowplay Launcher** — a complete Android launcher app built from source,
+signed with the **Shadowplay Studio** signature.
 
 - Shows all installed apps in a searchable grid (tap to launch)
 - Can be set as the Android **Home** launcher (HOME / LAUNCHER intent)
@@ -8,34 +9,71 @@
   from Google Drive and extracts it on-device to
   `Android/data/com.shadowplay.roleplay.launcher/files/shadowplay_pack/extracted/`
 
-## Get the APK (easiest — GitHub Actions builds it for you)
+## ⬇ Direct download (signed release APK)
 
-1. Push this repo (or open the **Actions** tab on GitHub).
-2. Run / wait for the **Build APK** workflow (`build-apk.yml`) — it compiles
-   the app on a GitHub runner with JDK 17 + Android SDK 34.
-3. Open the workflow run → **Artifacts** → download
-   `Shadowplay-Launcher-APK` → unzip → install `Shadowplay-Launcher.apk`
-   on your phone (allow "Install unknown apps" for your browser/files app).
+Every push builds the signed release APK in GitHub Actions and publishes it
+as a GitHub Release asset — this link always gives the latest build file
+directly (no zip, no login):
 
-The APK is signed with the debug key, so it installs directly. For Play
-Store publishing, replace it with your own release keystore in
-`app/build.gradle`.
+**https://github.com/shayaangamer9/Shadowplay-roleplay-new-update-/releases/download/v1/app-release.apk**
 
-## Build locally
+(Identical copy: `…/releases/download/v1/Shadowplay-Launcher.apk`)
 
-Requirements: JDK 17, Android SDK 34.
+Install: download the APK → allow *"Install unknown apps"* for your browser →
+open it → Install. Then open **Shadowplay Launcher** and tap
+**⬇ Get Shadowplay Pack**.
+
+## Build it yourself (mandatory order)
 
 ```bash
-gradle wrapper --gradle-version 8.2   # if gradle/wrapper/gradle-wrapper.jar is missing
-./gradlew assembleDebug
-# APK: app/build/outputs/apk/debug/app-debug.apk  (signed, installs directly)
+./build_native.sh          # mandatory: native build + marker (Gradle blocks without it)
+./gradlew assembleRelease  # signed APK → app/build/outputs/apk/release/app-release.apk
 ```
 
-Or just open the project in Android Studio and press **Run**.
+`build_native.sh` stamps the `.native-built` marker; the root `build.gradle`
+refuses to run *any* Gradle task until that marker exists. Run the script
+first, every time you clean the project.
+
+Requirements: JDK 17, Android SDK 34. If `gradle/wrapper/gradle-wrapper.jar`
+is missing, run `gradle wrapper --gradle-version 8.2` once (after
+`./build_native.sh`).
+
+## Shadowplay Studio signature
+
+Release builds are signed with a PKCS12 keystore whose certificate is
+`CN=Shadowplay Studio, OU=Shadowplay Studio, O=Shadowplay Studio,
+L=Bengaluru, ST=Karnataka, C=IN` (`app/build.gradle`, alias
+`shadowplay-studio`).
+
+- The keystore is **never committed** to this public repo (`.gitignore`
+  blocks `*.keystore`).
+- In CI, if the `SHADOWPLAY_KEYSTORE_BASE64` secret exists it is restored to
+  `shadowplay-studio.keystore` and used — giving the **same signature on
+  every build**. Without the secret, the workflow generates a fresh
+  Shadowplay Studio keystore for that run (still a properly signed,
+  installable release APK; you may need to uninstall a previous build first
+  because the fingerprint differs).
+- To make the signature stable, generate your own keystore once and add it
+  as Actions secrets (Settings → Secrets and variables → Actions):
+
+  ```bash
+  keytool -genkeypair -v -keystore shadowplay-studio.keystore \
+    -alias shadowplay-studio -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass shadowplay -keypass shadowplay -storetype PKCS12 \
+    -dname "CN=Shadowplay Studio, OU=Shadowplay Studio, O=Shadowplay Studio, L=Bengaluru, ST=Karnataka, C=IN"
+  gh secret set SHADOWPLAY_KEYSTORE_BASE64 < <(base64 -w0 shadowplay-studio.keystore)
+  gh secret set SHADOWPLAY_KEYSTORE_PASSWORD --body shadowplay
+  gh secret set SHADOWPLAY_KEY_PASSWORD     --body shadowplay
+  gh secret set SHADOWPLAY_KEY_ALIAS        --body shadowplay-studio
+  ```
+
+  Keep the generated `shadowplay-studio.keystore` file safe — anyone holding
+  it can sign apps with the Shadowplay Studio signature.
 
 ## Project layout
 
 ```
+build_native.sh                               # mandatory native build + marker
 app/src/main/
 ├── AndroidManifest.xml                       # HOME/LAUNCHER launcher activity
 └── java/com/shadowplay/roleplay/launcher/

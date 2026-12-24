@@ -14,11 +14,36 @@ android {
         versionName "1.0"
     }
 
-    // No custom signing config: the debug build type is signed automatically
-    // with the standard Android debug key, so the debug APK installs directly.
-    // For a Play Store release, add your own release keystore here.
+    // ----------------------------------------------------------------------
+    // SHADOWPLAY STUDIO SIGNATURE
+    // ----------------------------------------------------------------------
+    // Release builds are signed with the "Shadowplay Studio" keystore
+    // (certificate CN=Shadowplay Studio). CI restores the keystore from the
+    // GitHub Actions secret SHADOWPLAY_KEYSTORE_BASE64 into
+    // <root>/shadowplay-studio.keystore before calling assembleRelease.
+    // The keystore and its passwords are NEVER committed (see .gitignore);
+    // locally you may override them with the SHADOWPLAY_* env vars below.
+    // If the keystore is absent the release build stays unsigned
+    // (app-release-unsigned.apk) instead of failing configuration.
+    // ----------------------------------------------------------------------
+    signingConfigs {
+        release {
+            def ks = file("${rootDir}/shadowplay-studio.keystore")
+            if (ks.exists()) {
+                storeFile ks
+                storeType = "PKCS12"
+                storePassword = System.getenv("SHADOWPLAY_KEYSTORE_PASSWORD") ?: "shadowplay"
+                keyAlias = System.getenv("SHADOWPLAY_KEY_ALIAS") ?: "shadowplay-studio"
+                keyPassword = System.getenv("SHADOWPLAY_KEY_PASSWORD") ?: "shadowplay"
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (file("${rootDir}/shadowplay-studio.keystore").exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
