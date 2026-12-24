@@ -19,15 +19,26 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # ubuntu-latest runners ship the Android SDK preinstalled ($ANDROID_HOME).
-      # Just make sure the API 34 platform + build-tools are present.
+      # Install the Android SDK command-line tools if the runner does not
+      # already provide sdkmanager, then install API 34 + build-tools.
       - name: Install Android SDK packages
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           echo "ANDROID_HOME=$ANDROID_HOME"
-          which sdkmanager
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            echo "sdkmanager not found - installing Android command line tools..."
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -sSL -o /tmp/cmdtools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf /tmp/cmdtools-extract
+            unzip -q -o /tmp/cmdtools.zip -d /tmp/cmdtools-extract
+            mv /tmp/cmdtools-extract/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          command -v sdkmanager
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+          cat local.properties
 
       - name: Set up Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
