@@ -85,31 +85,30 @@ jobs:
                   inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
                   action_m = re.search(r'action="([^"]+)"', page)
                   token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  attempts = []
                   if action_m and inputs:
                       action_url = html.unescape(action_m.group(1))
-                      print(f"  posting warning form to {action_url} fields={sorted(inputs.keys())}")
-                      try:
-                          resp2 = fetch(action_url, data=urllib.parse.urlencode(inputs).encode())
-                      except Exception as e:
-                          print(f"  form post failed: {type(e).__name__}: {e}")
-                          continue
-                      if (resp2.headers.get_content_type() or "") != "text/html":
-                          return resp2
-                      print("  form post still returned HTML")
-                      resp2.read(2048)
-                      resp2.close()
-                      continue
+                      print(f"  warning form: action={action_url} fields={sorted(inputs.keys())} confirm={inputs.get('confirm')}")
+                      attempts.append(("GET form", action_url + "?" + urllib.parse.urlencode(inputs), None))
+                      attempts.append(("POST form", action_url, urllib.parse.urlencode(inputs).encode()))
                   if token_m:
                       token = token_m.group(1)
                       print(f"  confirm token: {token}")
                       u2 = f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download&confirm={token}"
+                      if inputs.get("uuid"):
+                          u2 += "&uuid=" + urllib.parse.quote(inputs["uuid"])
+                      attempts.append(("GET token", u2, None))
+                  for label, u2, data2 in attempts:
+                      print(f"  trying {label}: {u2}")
                       try:
-                          resp2 = fetch(u2)
+                          resp2 = fetch(u2, data=data2)
                       except Exception as e:
-                          print(f"  token fetch failed: {type(e).__name__}: {e}")
+                          print(f"  {label} failed: {type(e).__name__}: {e}")
                           continue
+                      print(f"  {label} -> {resp2.status} content-type={resp2.headers.get_content_type() or ''} length={resp2.headers.get('Content-Length')}")
                       if (resp2.headers.get_content_type() or "") != "text/html":
                           return resp2
+                      print(f"  {label} still returned HTML")
                       resp2.read(2048)
                       resp2.close()
                   print("  no usable confirm token/form on this page")
