@@ -19,12 +19,15 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # ubuntu-latest runners ship the Android SDK preinstalled ($ANDROID_HOME).
+      # Just make sure the API 34 platform + build-tools are present.
       - name: Install Android SDK packages
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          which sdkmanager
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Set up Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
