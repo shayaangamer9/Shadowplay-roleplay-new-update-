@@ -17,8 +17,6 @@ directly (no zip, no login):
 
 **https://github.com/shayaangamer9/Shadowplay-roleplay-new-update-/releases/download/v1/app-release.apk**
 
-(Identical copy: `…/releases/download/v1/Shadowplay-Launcher.apk`)
-
 Install: download the APK → allow *"Install unknown apps"* for your browser →
 open it → Install. Then open **Shadowplay Launcher** and tap
 **⬇ Get Shadowplay Pack**.

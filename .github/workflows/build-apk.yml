@@ -147,15 +147,16 @@ jobs:
           Install: download app-release.apk below, allow 'Install unknown apps', open it to install.
           Then open the launcher and tap 'Get Shadowplay Pack' to download + extract the pack."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Release $TAG exists - replacing assets..."
-            gh release upload "$TAG" app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk --repo "$REPO" --clobber
+            echo "Release $TAG exists - replacing the single APK asset..."
+            # Guarantee ONLY 1 APK on the release: drop the old duplicate-name copy if present
+            gh release delete-asset "$TAG" Shadowplay-Launcher.apk --repo "$REPO" --yes >/dev/null 2>&1 || true
+            gh release upload "$TAG" app/build/outputs/apk/release/app-release.apk --repo "$REPO" --clobber
           else
             echo "Creating release $TAG..."
-            gh release create "$TAG" app/build/outputs/apk/release/app-release.apk Shadowplay-Launcher.apk --repo "$REPO" --title "Shadowplay Launcher v1 (Shadowplay Studio signed)" --notes "$NOTES"
+            gh release create "$TAG" app/build/outputs/apk/release/app-release.apk --repo "$REPO" --title "Shadowplay Launcher v1 (Shadowplay Studio signed)" --notes "$NOTES"
           fi
-          echo "## Direct download" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://github.com/$REPO/releases/download/$TAG/Shadowplay-Launcher.apk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report diagnostics
         if: failure()
