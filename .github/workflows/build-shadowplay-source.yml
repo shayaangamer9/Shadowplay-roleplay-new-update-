@@ -331,6 +331,11 @@ jobs:
           # 'catch (Throwable ignored)' -> Kotlin requires 'catch (ignored: Throwable)'.
           sed -i 's/catch (Throwable ignored)/catch (ignored: Throwable)/g' app/src/main/java/com/multirium/mobile/launcher/MainActivity.kt
           grep -n "catch (ignored" app/src/main/java/com/multirium/mobile/launcher/MainActivity.kt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Compile fix (CI copy only): Chat.java references R.dimen._3sdp/_9sdp/_24sdp
+          # which exist only in the SDP library (nonTransitiveRClass hides them
+          # from the app R class). Define them in the app's own dimens.xml.
+          grep -q 'name="_24sdp"' app/src/main/res/values/dimens.xml || sed -i 's|</resources>|    <dimen name="_3sdp">3dp</dimen>\n    <dimen name="_9sdp">9dp</dimen>\n    <dimen name="_24sdp">24dp</dimen>\n</resources>|' app/src/main/res/values/dimens.xml
+          grep -n "_3sdp\|_9sdp\|_24sdp" app/src/main/res/values/dimens.xml | tee -a "$GITHUB_STEP_SUMMARY" || true
           # Beta 1 version bump (CI copy only): 216/1.0.0 -> 217/1.0.0-beta1
           sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 217/; s/versionName[[:space:]]+"[^"]+"/versionName "1.0.0-beta1"/' app/build.gradle
           echo "--- beta version (CI copy) ---" | tee -a "$GITHUB_STEP_SUMMARY"
