@@ -315,6 +315,13 @@ jobs:
           cd "$SRC"
           # The zip's gradlew has CRLF endings (dies instantly on Linux)
           sed -i 's/\r$//' gradlew gradle/wrapper/gradle-wrapper.properties || true
+          # CI copy fix: the root buildscript lists the AppLovin Maven repo
+          # before Maven Central; that server now answers 403 Forbidden for
+          # the Kotlin plugin POM, aborting classpath resolution. The repo is
+          # unused (no AppLovin dependency; classpath is AGP + Kotlin plugin),
+          # so drop it from the CI copy.
+          sed -i '/artifacts\.applovin\.com/d' build.gradle
+          grep -n "applovin" build.gradle && echo "WARNING: applovin repo still present" | tee -a "$GITHUB_STEP_SUMMARY" || echo "applovin repo removed from CI copy (buildscript; mavenCentral serves kotlin-gradle-plugin)" | tee -a "$GITHUB_STEP_SUMMARY"
           # Compile fix (CI copy only, disclosed in the reply): the source calls
           # FileDownloader APIs that do not exist in library 1.7.7 -
           # setAutoResume(true) and setAutoRetry(true). The real API is
