@@ -330,7 +330,7 @@ jobs:
           cat build.log
           cp build.log "$GITHUB_WORKSPACE/build.log" || true
           if [ "$status" -ne 0 ]; then
-            sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' build.log | grep -E "\.(java|kt):[0-9]+: error|error:" | head -n 12 | cut -c1-300 | while IFS= read -r l; do echo "::error::JAVAC $l"; done || true
+            sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' build.log | grep -E "^e: |\.(java|kt):[0-9]+:[0-9]+:|\.java:[0-9]+: error|error:" | head -n 12 | cut -c1-300 | while IFS= read -r l; do echo "::error::JAVAC $l"; done || true
             grep -A 8 "What went wrong" build.log | head -n 9 | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLE $l"; done || true
           fi
           echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
