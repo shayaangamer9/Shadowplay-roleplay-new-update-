@@ -4,11 +4,12 @@ name: Build Shadowplay Source APK
 # the runner) exactly as specified:
 #   ./build_native.sh        (project's native gate: NDK/CMake + stamp file)
 #   ./gradlew assembleRelease
-# Signing uses the project's own keystore/shadowplay-release.p12 +
-# keystore.properties, which arrive inside the Drive zip - the private key
-# and its password are never committed to git.
+# Signing: beta-1 source zip ships no keystore, so the Shadowplay Studio
+# p12 + keystore.properties are restored in-runner from the previous source
+# zip on Drive (same key as the last build) - never committed to git.
+# Version: CI copy is bumped to versionCode 217 / versionName "1.0.0-beta1".
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-v1.0.0-216.
+# published here as the single release asset of tag source-beta1-217.
 
 on:
   push:
@@ -85,8 +86,8 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
-          EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
+          FILE_ID = "1IzvALkSwtBRtAh6kFst-rXvbdgx4e1Xu"
+          EXPECTED_MD5 = "e0d7af2a490bb5eb35ce6e70eab6d20b"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
@@ -184,7 +185,109 @@ jobs:
           grep -E "namespace|applicationId|versionCode|versionName" "$SRC/app/build.gradle" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "--- app_name ---"
           grep -h "app_name" "$SRC/app/src/main/res/values/strings.xml" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "--- signing (p12 from the source zip; password never printed) ---"
+          echo "--- signing (v13 zip ships no keystore - restored next step; password never printed) ---"
+          ls -lh "$SRC/keystore/shadowplay-release.p12" || echo "no p12 in source zip (expected for v13) - restoring from previous source zip"
+
+      # Restore the Shadowplay Studio signing key (p12 + keystore.properties)
+      # from the previous source zip on Drive. The v13 source zip ships no
+      # keystore; this keeps the SAME release signature as the last build.
+      # The key and its password only exist inside this runner - never in git,
+      # never printed.
+      - name: Restore Shadowplay Studio signing key
+        run: |
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee signing.log
+          import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
+          FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
+          EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
+          ZIP_PATH = "/tmp/shadowplay-prev-source.zip"
+          SRC = os.environ["SRC"]
+          def fetch(u, data=None):
+              req = urllib.request.Request(u, data=data, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=180)
+          def open_download():
+              candidates = [
+                  f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download",
+                  f"https://drive.google.com/uc?export=download&id={FILE_ID}",
+              ]
+              for cand in candidates:
+                  print(f"GET {cand}")
+                  try:
+                      resp = fetch(cand)
+                  except Exception as e:
+                      print(f"  failed: {type(e).__name__}: {e}")
+                      continue
+                  ctype = resp.headers.get_content_type() or ""
+                  print(f"  -> {resp.status} content-type={ctype} length={resp.headers.get('Content-Length')}")
+                  if ctype != "text/html":
+                      return resp
+                  page = resp.read().decode("utf-8", "ignore")
+                  resp.close()
+                  inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
+                  action_m = re.search(r'action="([^"]+)"', page)
+                  token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  attempts = []
+                  if action_m and inputs:
+                      action_url = html.unescape(action_m.group(1))
+                      attempts.append(("GET form", action_url + "?" + urllib.parse.urlencode(inputs), None))
+                      attempts.append(("POST form", action_url, urllib.parse.urlencode(inputs).encode()))
+                  if token_m:
+                      u2 = f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download&confirm={token_m.group(1)}"
+                      if inputs.get("uuid"):
+                          u2 += "&uuid=" + urllib.parse.quote(inputs["uuid"])
+                      attempts.append(("GET token", u2, None))
+                  for label, u2, data2 in attempts:
+                      print(f"  trying {label}")
+                      try:
+                          resp2 = fetch(u2, data=data2)
+                      except Exception as e:
+                          print(f"  {label} failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          print(f"  {label} -> binary {resp2.headers.get('Content-Length')} bytes")
+                          return resp2
+                      resp2.read(2048)
+                      resp2.close()
+                  print("  no usable confirm token/form on this page")
+              return None
+          resp = open_download()
+          if resp is None:
+              sys.exit("ERROR: could not obtain the previous source zip from Google Drive")
+          md5 = hashlib.md5()
+          done = 0
+          with open(ZIP_PATH, "wb") as out:
+              while True:
+                  chunk = resp.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  out.write(chunk)
+                  md5.update(chunk)
+                  done += len(chunk)
+          resp.close()
+          print(f"previous zip size: {done} bytes, md5: {md5.hexdigest()}")
+          if md5.hexdigest() != EXPECTED_MD5:
+              sys.exit("ERROR: MD5 mismatch on previous source zip")
+          zf = zipfile.ZipFile(ZIP_PATH)
+          found = []
+          for info in zf.infolist():
+              if info.is_dir():
+                  continue
+              name = info.filename
+              if name.endswith("keystore/shadowplay-release.p12"):
+                  target = os.path.join(SRC, "keystore", "shadowplay-release.p12")
+              elif name == "keystore.properties" or name.endswith("/keystore.properties"):
+                  target = os.path.join(SRC, "keystore.properties")
+              else:
+                  continue
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with zf.open(info) as src_f, open(target, "wb") as out:
+                  shutil.copyfileobj(src_f, out, 1024 * 1024)
+              found.append(target)
+              print(f"restored {name} -> {target}")
+          if len(found) < 2:
+              sys.exit(f"ERROR: signing key files not found in previous zip (found {found})")
+          print("Shadowplay Studio signing key restored (password not printed)")
+          PY
           ls -lh "$SRC/keystore/shadowplay-release.p12"
           grep -E "^(storeFile|keyAlias)" "$SRC/keystore.properties" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -218,6 +321,10 @@ jobs:
           sed -i '/\.setAutoResume(true)/d' "$FRAG"
           sed -i 's/\.setAutoRetry(true)/.setAutoRetryTimes(3)/' "$FRAG"
           grep -n "setAutoRetry" "$FRAG" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Beta 1 version bump (CI copy only): 216/1.0.0 -> 217/1.0.0-beta1
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 217/; s/versionName[[:space:]]+"[^"]+"/versionName "1.0.0-beta1"/' app/build.gradle
+          echo "--- beta version (CI copy) ---" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
           bash gradlew assembleRelease --stacktrace > build.log 2>&1 || status=$?
           cat build.log
@@ -256,6 +363,7 @@ jobs:
           path: |
             sdk.log
             embed.log
+            signing.log
             native.log
             build.log
             signature.log
@@ -267,12 +375,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-v1.0.0-216"
-          NOTES="Shadowplay RP source build (com.shadowplay.rp, versionCode 216, versionName 1.0.0), signed with the Shadowplay Studio release keystore (keystore/shadowplay-release.p12 from the source zip, alias shadowplay)."
+          TAG="source-beta1-217"
+          NOTES="Shadowplay RP beta 1 source build (com.shadowplay.rp, versionCode 217, versionName 1.0.0-beta1), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v1.0.0 (216) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP 1.0.0-beta1 (217) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
