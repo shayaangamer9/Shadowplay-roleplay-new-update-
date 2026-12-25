@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 224 (previous v24 FIXED build was 223) so the APK installs as an update over it.
+# 225 (previous v24 TextOnly HUD build was 224) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-v24textonly-224.
+# published here as the single release asset of tag source-v24menus-225.
 
 on:
   push:
@@ -88,8 +88,8 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          FILE_ID = "1PZR5EtKqTpj8tfOfFwsSMlRQc6kGxxyS"
-          EXPECTED_MD5 = "90d45cb41b635a61394c78c5c5a4e1b3"
+          FILE_ID = "1s0ixXoh_VZ11viTNANThOmbpu0zAprz6"
+          EXPECTED_MD5 = "f20ba8569976312e6c5cb6d8f029a2c0"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
@@ -187,13 +187,13 @@ jobs:
           grep -E "namespace|applicationId|versionCode|versionName" "$SRC/app/build.gradle" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "--- app_name ---"
           grep -h "app_name" "$SRC/app/src/main/res/values/strings.xml" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "--- signing (v24 TextOnly HUD zip has only a placeholder keystore.properties - proven Shadowplay Studio key restored next step; password never printed) ---"
+          echo "--- signing (v24 with-menus zip has no keystore files - proven Shadowplay Studio key restored next step; password never printed) ---"
           ls -lh "$SRC/keystore/shadowplay-release.p12" || echo "no p12 in source zip - restoring from previous source zip"
 
       # Restore the Shadowplay Studio signing key (p12 + keystore.properties)
       # from the previous source zip on Drive. This keeps the SAME release
       # signature as the last builds (donor bundle carries the same cert; this
-      # zip ships only a placeholder keystore.properties, replaced below).
+      # zip ships no keystore files at all, both restored below).
       # The key and its password only exist inside this runner - never in git,
       # never printed.
       - name: Restore Shadowplay Studio signing key
@@ -347,9 +347,9 @@ jobs:
           grep -q 'name="_24sdp"' app/src/main/res/values/dimens.xml || sed -i 's|</resources>|    <dimen name="_3sdp">3dp</dimen>\n    <dimen name="_9sdp">9dp</dimen>\n    <dimen name="_24sdp">24dp</dimen>\n</resources>|' app/src/main/res/values/dimens.xml
           grep -n "_3sdp\|_9sdp\|_24sdp" app/src/main/res/values/dimens.xml | tee -a "$GITHUB_STEP_SUMMARY" || true
           # Version bump (CI copy only): source declares 216/"1.0.0"; bump
-          # versionCode 216 -> 224 (previous v24 FIXED build was 223) so this APK
+          # versionCode 216 -> 225 (previous v24 TextOnly HUD build was 224) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 224/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 225/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -402,12 +402,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-v24textonly-224"
-          NOTES="Shadowplay RP v24 TextOnly HUD source build (com.shadowplay.rp, versionCode 224, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 223 v24 FIXED build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a placeholder keystore.properties)."
+          TAG="source-v24menus-225"
+          NOTES="Shadowplay RP v24 Launcher with menus source build (com.shadowplay.rp, versionCode 225, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 224 v24 TextOnly HUD build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped no keystore files)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v24 TextOnly HUD 1.0.0 (224) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v24 with menus 1.0.0 (225) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
