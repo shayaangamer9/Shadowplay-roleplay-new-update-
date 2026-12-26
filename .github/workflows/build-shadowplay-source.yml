@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 231 (previous v34 crash build was 230) so the APK installs as an update over it.
+# 232 (previous v34 crash fix build was 231) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-v34crashfix-231.
+# published here as the single release asset of tag source-hudsp-232.
 
 on:
   push:
@@ -88,8 +88,8 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          FILE_ID = "1BdpTfVjY1XwYzcWjE5CrL3EkcHWi5Hge"
-          EXPECTED_MD5 = "22289fb57a60e4557fd94b3a1036328f"
+          FILE_ID = "1AZsIH8Bby27hi4tN7oI08OK4PZQpGiII"
+          EXPECTED_MD5 = "4d3608a3779846991c7edcc93ef7a6a6"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
@@ -187,7 +187,7 @@ jobs:
           grep -E "namespace|applicationId|versionCode|versionName" "$SRC/app/build.gradle" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "--- app_name ---"
           grep -h "app_name" "$SRC/app/src/main/res/values/strings.xml" | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo "--- signing (v34 crash stability hardened zip ships only keystore.properties.example, no real key - proven Shadowplay Studio key restored next step; password never printed) ---"
+          echo "--- signing (HUD SP button removed zip ships only keystore.properties.example, no real key - proven Shadowplay Studio key restored next step; password never printed) ---"
           ls -lh "$SRC/keystore/shadowplay-release.p12" || echo "no p12 in source zip - restoring from previous source zip"
 
       # Restore the Shadowplay Studio signing key (p12 + keystore.properties)
@@ -346,11 +346,8 @@ jobs:
           # from the app R class). Define them in the app's own dimens.xml.
           grep -q 'name="_24sdp"' app/src/main/res/values/dimens.xml || sed -i 's|</resources>|    <dimen name="_3sdp">3dp</dimen>\n    <dimen name="_9sdp">9dp</dimen>\n    <dimen name="_24sdp">24dp</dimen>\n</resources>|' app/src/main/res/values/dimens.xml
           grep -n "_3sdp\|_9sdp\|_24sdp" app/src/main/res/values/dimens.xml | tee -a "$GITHUB_STEP_SUMMARY" || true
-          # Download link replacement (CI copy only, requested by owner):
-          # point the full-pack download (CacheDownloadService.URL) at the
-          # owner's new Dropbox file files_full_map_skin184.zip instead of
-          # the old files.zip link hardcoded in the source.
-          sed -i 's|https://www\.dropbox\.com/scl/fi/[^"]*|https://www.dropbox.com/scl/fi/95xg6utp42kn0ss8jml9a/files_full_map_skin184.zip?rlkey=boafrnfxhjejgrt7dtb7i34v3\&st=narhzi57\&dl=1|' app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java
+          # Map download link: intentionally left EXACTLY as in the source zip
+          # per owner instruction for this build (no replacement). Log only:
           grep -n "dropbox" app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java | tee -a "$GITHUB_STEP_SUMMARY" || true
           # Unpack fix (CI copy only, disclosed in the reply): the source only
           # lifts ONE wrapper folder when unpacking the game pack. The current
@@ -556,9 +553,9 @@ jobs:
           print("patched normalizeWrapperDir (deep wrapper lift) OK")
           PY
           # Version bump (CI copy only): source declares 216/"1.0.0"; bump
-          # versionCode 216 -> 231 (previous v34 crash build was 230) so this APK
+          # versionCode 216 -> 232 (previous v34 crash fix build was 231) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 231/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 232/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -611,12 +608,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-v34crashfix-231"
-          NOTES="Shadowplay RP v34 crash stability hardened launcher source build (pack-unpack Play-crash fix) (com.shadowplay.rp, versionCode 231, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 230 v34 crash build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; full-pack download link in CacheDownloadService replaced in CI with the owner's Dropbox files_full_map_skin184.zip link; pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play no longer launches with missing folders and exits)."
+          TAG="source-hudsp-232"
+          NOTES="Shadowplay RP HUD SP button removed full launcher source build (com.shadowplay.rp, versionCode 232, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 231 v34 crash fix build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService left exactly as in the source per owner instruction; pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v34 crash stability hardened fix 1.0.0 (231) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP HUD SP button removed 1.0.0 (232) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
