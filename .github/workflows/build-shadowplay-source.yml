@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 230 (previous v34 aura fx build was 229) so the APK installs as an update over it.
+# 231 (previous v34 crash build was 230) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-v34crash-230.
+# published here as the single release asset of tag source-v34crashfix-231.
 
 on:
   push:
@@ -352,10 +352,213 @@ jobs:
           # the old files.zip link hardcoded in the source.
           sed -i 's|https://www\.dropbox\.com/scl/fi/[^"]*|https://www.dropbox.com/scl/fi/95xg6utp42kn0ss8jml9a/files_full_map_skin184.zip?rlkey=boafrnfxhjejgrt7dtb7i34v3\&st=narhzi57\&dl=1|' app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java
           grep -n "dropbox" app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Unpack fix (CI copy only, disclosed in the reply): the source only
+          # lifts ONE wrapper folder when unpacking the game pack. The current
+          # Dropbox pack nests the files deeper (wrapper folder(s) above
+          # models/), so data/texdb/etc. never reach the game root: the pack
+          # verifies (models/imglist.dat found) but the game dies instantly
+          # on Play and kicks the player back to the launcher. Replace
+          # normalizeWrapperDir with a deep-lift version that finds the folder
+          # holding models/imglist.dat (depth <= 4) and merges its contents
+          # up to the game root. Anchor-based; fails loudly if not found.
+          python3 - <<'PY'
+          import pathlib
+
+          p = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java")
+          s = p.read_text()
+          anchor_start = "    /**\n     * If the pack extracted under a single top-level folder"
+          anchor_end = "    private void writeInstallMarker"
+          assert anchor_start in s, "start anchor not found"
+          assert anchor_end in s, "end anchor not found"
+          i = s.index(anchor_start)
+          j = s.index(anchor_end)
+
+          new_block = '''    /**
+               * Finds the folder that directly contains the game's "models" folder
+               * (verified by models/imglist.dat), searching a few levels down.
+               * Returns targetDir itself when the pack already sits at the root,
+               * or null when no models/imglist.dat exists near the top.
+               */
+              private File findContentRoot(File dir, int depth) {
+                  if (dir == null || depth < 0) return null;
+                  File models = findChildDir(dir, "models");
+                  if (models != null) {
+                      File[] mc = models.listFiles();
+                      if (mc != null) {
+                          for (File c : mc) {
+                              if (c.isFile() && c.getName().equalsIgnoreCase("imglist.dat")) {
+                                  return dir;
+                              }
+                          }
+                      }
+                  }
+                  if (depth == 0) return null;
+                  File[] children = dir.listFiles();
+                  if (children == null) return null;
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          File found = findContentRoot(c, depth - 1);
+                          if (found != null) return found;
+                      }
+                  }
+                  return null;
+              }
+
+              /** Shallowest folder under dir that directly holds a known game folder. */
+              private File findGameFolderParent(File dir, int depth) {
+                  if (dir == null || depth < 0) return null;
+                  String[] names = {"models", "data", "anim", "audio", "texdb"};
+                  for (String n : names) {
+                      if (findChildDir(dir, n) != null) return dir;
+                  }
+                  if (depth == 0) return null;
+                  File[] children = dir.listFiles();
+                  if (children == null) return null;
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          File found = findGameFolderParent(c, depth - 1);
+                          if (found != null) return found;
+                      }
+                  }
+                  return null;
+              }
+
+              /** Recursively merges srcDir's children into destDir (dirs merged, files overwritten). */
+              private void moveChildrenInto(File srcDir, File destDir) {
+                  File[] children = srcDir.listFiles();
+                  if (children == null) return;
+                  for (File f : children) {
+                      File dest = new File(destDir, f.getName());
+                      if (f.isDirectory()) {
+                          if (dest.isFile()) dest.delete();
+                          dest.mkdirs();
+                          moveChildrenInto(f, dest);
+                          f.delete();
+                      } else {
+                          if (dest.isDirectory()) deleteTree(dest);
+                          if (!f.renameTo(dest)) {
+                              java.io.InputStream in = null;
+                              java.io.OutputStream out = null;
+                              try {
+                                  in = new java.io.FileInputStream(f);
+                                  out = new java.io.FileOutputStream(dest);
+                                  byte[] buf = new byte[65536];
+                                  int n;
+                                  while ((n = in.read(buf)) > 0) {
+                                      out.write(buf, 0, n);
+                                  }
+                                  out.flush();
+                                  f.delete();
+                              } catch (java.io.IOException ignored) {
+                              } finally {
+                                  try { if (out != null) out.close(); } catch (java.io.IOException ignored) {
+                                  }
+                                  try { if (in != null) in.close(); } catch (java.io.IOException ignored) {
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+              /** Moves only entries missing at the destination (never overwrites). */
+              private void fillMissing(File srcDir, File destDir) {
+                  File[] children = srcDir.listFiles();
+                  if (children == null) return;
+                  for (File f : children) {
+                      File dest = new File(destDir, f.getName());
+                      if (f.isDirectory() && dest.isDirectory()) {
+                          fillMissing(f, dest);
+                          f.delete();
+                      } else if (!dest.exists()) {
+                          f.renameTo(dest);
+                      }
+                  }
+              }
+
+              private void deleteTree(File f) {
+                  if (f.isDirectory()) {
+                      File[] ch = f.listFiles();
+                      if (ch != null) {
+                          for (File c : ch) deleteTree(c);
+                      }
+                  }
+                  f.delete();
+              }
+
+              /** Deletes dir and ancestors up to (excluding) stopDir while they are empty. */
+              private void deleteChainUpTo(File dir, File stopDir) {
+                  File cur = dir;
+                  while (cur != null && !cur.equals(stopDir)) {
+                      File parent = cur.getParentFile();
+                      cur.delete();
+                      cur = parent;
+                  }
+              }
+
+              /**
+               * Packs may nest the game files under one or more wrapper folders
+               * (e.g. files_full_map_skin184/files/models/...). Locate the folder
+               * that actually contains models/imglist.dat and merge its contents
+               * up to the root, so the game finds models/, data/, texdb/ etc.
+               * next to each other - otherwise it launches with missing folders
+               * and dies straight back to the launcher.
+               */
+              private void normalizeWrapperDir(File targetDir) {
+                  File contentRoot = findContentRoot(targetDir, 4);
+                  // Merge any other top-level wrapper holding game folders first
+                  // (non-destructive fill when it has no verified models/imglist.dat);
+                  // the verified content root is merged last and wins.
+                  File[] children = targetDir.listFiles();
+                  if (children != null) {
+                      for (File c : children) {
+                          if (!c.isDirectory() || c.equals(contentRoot)) continue;
+                          String cn = c.getName().toLowerCase(Locale.US);
+                          if (cn.equals("models") || cn.equals("data") || cn.equals("anim")
+                                  || cn.equals("audio") || cn.equals("texdb") || cn.equals("samp")) {
+                              continue;
+                          }
+                          File sub = findContentRoot(c, 3);
+                          if (sub != null) {
+                              moveChildrenInto(sub, targetDir);
+                              deleteChainUpTo(sub, targetDir);
+                          } else {
+                              File gp = findGameFolderParent(c, 3);
+                              if (gp != null) {
+                                  fillMissing(gp, targetDir);
+                                  deleteChainUpTo(gp, targetDir);
+                              }
+                          }
+                      }
+                  }
+                  if (contentRoot != null && !contentRoot.equals(targetDir)) {
+                      moveChildrenInto(contentRoot, targetDir);
+                      deleteChainUpTo(contentRoot, targetDir);
+                  }
+                  try {
+                      StringBuilder sb = new StringBuilder();
+                      File[] top = targetDir.listFiles();
+                      if (top != null) {
+                          for (File f : top) {
+                              sb.append(f.getName());
+                              if (f.isDirectory()) sb.append('/');
+                              sb.append(", ");
+                          }
+                      }
+                      com.multirium.mobile.core.BootDiagnostics.mark("Pack top-level after unpack: " + sb);
+                  } catch (Throwable ignored) {
+                  }
+              }
+
+          '''
+          s = s[:i] + new_block + s[j:]
+          p.write_text(s)
+          print("patched normalizeWrapperDir (deep wrapper lift) OK")
+          PY
           # Version bump (CI copy only): source declares 216/"1.0.0"; bump
-          # versionCode 216 -> 230 (previous v34 aura fx build was 229) so this APK
+          # versionCode 216 -> 231 (previous v34 crash build was 230) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 230/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 231/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -408,12 +611,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-v34crash-230"
-          NOTES="Shadowplay RP v34 crash stability hardened launcher source build (com.shadowplay.rp, versionCode 230, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 229 v34 aura fx build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; full-pack download link in CacheDownloadService replaced in CI with the owner's Dropbox files_full_map_skin184.zip link)."
+          TAG="source-v34crashfix-231"
+          NOTES="Shadowplay RP v34 crash stability hardened launcher source build (pack-unpack Play-crash fix) (com.shadowplay.rp, versionCode 231, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 230 v34 crash build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; full-pack download link in CacheDownloadService replaced in CI with the owner's Dropbox files_full_map_skin184.zip link; pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play no longer launches with missing folders and exits)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v34 crash stability hardened 1.0.0 (230) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP v34 crash stability hardened fix 1.0.0 (231) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
