@@ -330,19 +330,21 @@ jobs:
           echo "NATIVE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
           ls -lh app/src/main/jniLibs/arm64-v8a/libmultirium-client.so app/src/main/jniLibs/armeabi-v7a/libmultirium-client.so
-          echo "--- aura receiver verification (fresh libs must contain RenderAuraWorld) ---"
+          echo "--- aura receiver verification (fresh libs are stripped with -s, so verify the AuraWorld object) ---"
           AURA_OK=1
           for abi in arm64-v8a armeabi-v7a; do
             SO="app/src/main/jniLibs/$abi/libmultirium-client.so"
-            echo "== $abi: $(stat -c%s "$SO") bytes sha256=$(sha256sum "$SO" | cut -c1-16) =="
-            find "build/native/$abi" -name 'AuraWorld.cpp.o' -print -quit || true
-            if nm -C "$SO" 2>/dev/null | grep -q "RenderAuraWorld"; then
-              echo "aura receiver FOUND in $abi"
-              nm -C "$SO" | grep -i "aura" | head -5
+            OBJ="$(find "build/native/$abi" -name 'AuraWorld.cpp.o' -print -quit)"
+            echo "== $abi: $(stat -c%s "$SO") bytes sha256=$(sha256sum "$SO" | cut -c1-16) obj=${OBJ:-MISSING} =="
+            if [ -n "$OBJ" ] && nm -C "$OBJ" 2>/dev/null | grep -q "RenderAuraWorld"; then
+              echo "aura receiver compiled into $abi OK"
+              nm -C "$OBJ" | grep "RenderAuraWorld" | head -3
             else
-              echo "::error::AURA receiver MISSING in $abi libmultirium-client.so"
+              echo "::error::AURA object/symbol MISSING for $abi"
               AURA_OK=0
             fi
+            echo "aura GUI-JSON string in stripped $abi lib (info only):"
+            strings -a "$SO" | grep -F '{"s":%d' | head -2 || echo "(not found)"
           done
           test "$AURA_OK" = "1"
 
