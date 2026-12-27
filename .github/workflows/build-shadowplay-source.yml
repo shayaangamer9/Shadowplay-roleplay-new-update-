@@ -11,7 +11,7 @@ name: Build Shadowplay Source APK
 # 236 (previous new HUD map build was 235) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-newhudmap-236.
+# published here as the single release asset of tag source-oldmap-236.
 
 on:
   push:
@@ -590,28 +590,31 @@ jobs:
           p.write_text(s)
           print("patched normalizeWrapperDir (deep wrapper lift) OK")
           PY
-          # Pack-update patch (CI copy only, requested by owner): point the map
-          # download at the owner's new Dropbox Shadowplay_Full_Map.zip, and let
-          # players who already installed the map update IN PLACE. The installed
-          # pack identity (hash of the pack URL, stored in the install marker)
-          # is compared with the current link; when they differ, Play routes to
-          # the updater, which downloads the new pack and applies only
-          # new/changed files (size+CRC32 verified) - the existing install and
-          # all unchanged files stay untouched (e.g. an updated skin replaces
-          # just that skin). Fresh installs behave as before. Anchor-based.
+          # Pack-update patch (CI copy only, requested by owner): the map
+          # download stays at the ORIGINAL Dropbox files.zip link (the 235
+          # Shadowplay_Full_Map.zip link had a problem, so the old link is
+          # restored unchanged - step 1 below only asserts it is present).
+          # Players update IN PLACE: the installed pack identity (hash of the
+          # pack URL, stored in the install marker) is compared with the
+          # current link; when they differ, Play routes to the updater, which
+          # downloads the pack and applies only new/changed files (size+CRC32
+          # verified) - the existing install and all unchanged files stay
+          # untouched. So 235 players (marker = Full_Map link hash) get the
+          # old-pack files re-applied in place. Fresh installs as before.
           python3 - <<'PY'
           import pathlib, re
 
-          NEW_URL = "https://www.dropbox.com/scl/fi/7sz938tv26tzh42hkz7sk/Shadowplay_Full_Map.zip?rlkey=zayxa2feqjte2qd611mcniw5q&st=wa80uj39&dl=1"
+          OLD_URL = "https://www.dropbox.com/scl/fi/kjibywusp2l29us2flgri/files.zip?rlkey=cvjnlelftrty0wjflqamjlzss&st=gm9npfo2&dl=1"
 
           # --- CacheDownloadService.java ---
           p = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java")
           s = p.read_text()
 
-          # 1) Point the pack download at the owner's new Dropbox zip.
-          s2, n = re.subn(r'https://www\.dropbox\.com/scl/fi/[^"\s]+', NEW_URL, s)
-          assert n == 1, f"URL replacements: {n}"
-          s = s2
+          # 1) Keep the ORIGINAL pack download link (files.zip). The 235 Full_Map
+          #    link had a problem, so the old link is restored: no replacement,
+          #    just assert the source still points at it.
+          assert s.count(OLD_URL) == 1, "original pack URL not found in source"
+          print("pack URL kept as original files.zip link OK")
 
           # 2) Free-space guard: don't block in-place pack updates on the 3.5GB rule
           #    (an update mostly overwrites/skips in place, unlike a fresh install).
@@ -788,12 +791,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-newhudmap-236"
-          NOTES="Shadowplay RP new HUD fixed launcher source build + full map pack update (com.shadowplay.rp, versionCode 236, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 235 new HUD map build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService set in CI to the owner's Dropbox Shadowplay_Full_Map.zip with in-place delta pack updates (installed-pack identity from the link hash; only new/changed files - size+CRC32 verified - are applied on update, existing installs stay untouched; CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura receiver (RenderAuraWorld) is missing from the freshly built libmultirium-client.so for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
+          TAG="source-oldmap-236"
+          NOTES="Shadowplay RP new HUD fixed launcher source build + full map pack update (com.shadowplay.rp, versionCode 236, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 235 new HUD map build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link restored to the original Dropbox files.zip (the 235 Full_Map link had a problem), in-place delta pack updates kept so 235 installs re-apply the old-pack files in place (installed-pack identity from the link hash; only new/changed files - size+CRC32 verified - are applied on update, existing installs stay untouched) (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD + Full Map update (aura verified) 1.0.0 (236) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD + old map restored (aura verified) 1.0.0 (236) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
