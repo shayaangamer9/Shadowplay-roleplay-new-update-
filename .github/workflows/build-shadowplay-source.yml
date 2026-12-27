@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 235 (previous new HUD build was 234) so the APK installs as an update over it.
+# 236 (previous new HUD map build was 235) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-newhudmap-235.
+# published here as the single release asset of tag source-newhudmap-236.
 
 on:
   push:
@@ -303,6 +303,22 @@ jobs:
       - name: Native build (build_native.sh)
         run: |
           cd "$SRC"
+          # Aura insurance (CI copy only): make sure AuraWorld.cpp is compiled
+          # into libmultirium-client (the CMake glob should catch it; append
+          # explicitly if missing - REMOVE_DUPLICATES keeps it safe).
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("app/src/main/cpp/multirium/CMakeLists.txt")
+          s = p.read_text()
+          if "AuraWorld.cpp" not in s:
+              anchor = "list(REMOVE_DUPLICATES SOURCES)"
+              assert anchor in s, "CMake anchor not found"
+              s = s.replace(anchor, "list(APPEND SOURCES ${CMAKE_CURRENT_LIST_DIR}/game/custom/AuraWorld.cpp)\n" + anchor)
+              p.write_text(s)
+              print("CMake: appended AuraWorld.cpp explicitly")
+          else:
+              print("CMake already references AuraWorld.cpp")
+          PY
           status=0
           JOBS=4 bash build_native.sh > native.log 2>&1 || status=$?
           cat native.log
@@ -314,6 +330,21 @@ jobs:
           echo "NATIVE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
           test "$status" -eq 0
           ls -lh app/src/main/jniLibs/arm64-v8a/libmultirium-client.so app/src/main/jniLibs/armeabi-v7a/libmultirium-client.so
+          echo "--- aura receiver verification (fresh libs must contain RenderAuraWorld) ---"
+          AURA_OK=1
+          for abi in arm64-v8a armeabi-v7a; do
+            SO="app/src/main/jniLibs/$abi/libmultirium-client.so"
+            echo "== $abi: $(stat -c%s "$SO") bytes sha256=$(sha256sum "$SO" | cut -c1-16) =="
+            find "build/native/$abi" -name 'AuraWorld.cpp.o' -print -quit || true
+            if nm -C "$SO" 2>/dev/null | grep -q "RenderAuraWorld"; then
+              echo "aura receiver FOUND in $abi"
+              nm -C "$SO" | grep -i "aura" | head -5
+            else
+              echo "::error::AURA receiver MISSING in $abi libmultirium-client.so"
+              AURA_OK=0
+            fi
+          done
+          test "$AURA_OK" = "1"
 
       - name: Build release APK (assembleRelease)
         run: |
@@ -700,9 +731,9 @@ jobs:
           print("MainFragment patched OK")
           PY
           # Version bump (CI copy only): source declares 216/"1.0.0"; bump
-          # versionCode 216 -> 235 (previous new HUD build was 234) so this APK
+          # versionCode 216 -> 236 (previous new HUD map build was 235) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 235/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 236/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -755,12 +786,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-newhudmap-235"
-          NOTES="Shadowplay RP new HUD fixed launcher source build + full map pack update (com.shadowplay.rp, versionCode 235, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 234 new HUD build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService set in CI to the owner's Dropbox Shadowplay_Full_Map.zip with in-place delta pack updates (installed-pack identity from the link hash; only new/changed files - size+CRC32 verified - are applied on update, existing installs stay untouched); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
+          TAG="source-newhudmap-236"
+          NOTES="Shadowplay RP new HUD fixed launcher source build + full map pack update (com.shadowplay.rp, versionCode 236, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 235 new HUD map build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService set in CI to the owner's Dropbox Shadowplay_Full_Map.zip with in-place delta pack updates (installed-pack identity from the link hash; only new/changed files - size+CRC32 verified - are applied on update, existing installs stay untouched; CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura receiver (RenderAuraWorld) is missing from the freshly built libmultirium-client.so for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD + Full Map update 1.0.0 (235) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD + Full Map update (aura verified) 1.0.0 (236) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
