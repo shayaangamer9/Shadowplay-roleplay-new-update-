@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 234 (previous no-SP-logo build was 233) so the APK installs as an update over it.
+# 235 (previous new HUD build was 234) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-newhud-234.
+# published here as the single release asset of tag source-newhudmap-235.
 
 on:
   push:
@@ -350,7 +350,8 @@ jobs:
           # from the app R class). Define them in the app's own dimens.xml.
           grep -q 'name="_24sdp"' app/src/main/res/values/dimens.xml || sed -i 's|</resources>|    <dimen name="_3sdp">3dp</dimen>\n    <dimen name="_9sdp">9dp</dimen>\n    <dimen name="_24sdp">24dp</dimen>\n</resources>|' app/src/main/res/values/dimens.xml
           grep -n "_3sdp\|_9sdp\|_24sdp" app/src/main/res/values/dimens.xml | tee -a "$GITHUB_STEP_SUMMARY" || true
-          # Map download link: intentionally left EXACTLY as in the source zip
+          # Map download link is set by the pack-update patch below (owner's new
+          # Dropbox zip). Log the source link first for reference:
           # per owner instruction for this build (no replacement). Log only:
           grep -n "dropbox" app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java | tee -a "$GITHUB_STEP_SUMMARY" || true
           # Unpack fix (CI copy only, disclosed in the reply): the source only
@@ -556,10 +557,152 @@ jobs:
           p.write_text(s)
           print("patched normalizeWrapperDir (deep wrapper lift) OK")
           PY
+          # Pack-update patch (CI copy only, requested by owner): point the map
+          # download at the owner's new Dropbox Shadowplay_Full_Map.zip, and let
+          # players who already installed the map update IN PLACE. The installed
+          # pack identity (hash of the pack URL, stored in the install marker)
+          # is compared with the current link; when they differ, Play routes to
+          # the updater, which downloads the new pack and applies only
+          # new/changed files (size+CRC32 verified) - the existing install and
+          # all unchanged files stay untouched (e.g. an updated skin replaces
+          # just that skin). Fresh installs behave as before. Anchor-based.
+          python3 - <<'PY'
+          import pathlib, re
+
+          NEW_URL = "https://www.dropbox.com/scl/fi/7sz938tv26tzh42hkz7sk/Shadowplay_Full_Map.zip?rlkey=zayxa2feqjte2qd611mcniw5q&st=wa80uj39&dl=1"
+
+          # --- CacheDownloadService.java ---
+          p = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java")
+          s = p.read_text()
+
+          # 1) Point the pack download at the owner's new Dropbox zip.
+          s2, n = re.subn(r'https://www\.dropbox\.com/scl/fi/[^"\s]+', NEW_URL, s)
+          assert n == 1, f"URL replacements: {n}"
+          s = s2
+
+          # 2) Free-space guard: don't block in-place pack updates on the 3.5GB rule
+          #    (an update mostly overwrites/skips in place, unlike a fresh install).
+          old_guard = "if (!zipFile.exists() && free > 0 && free < MIN_FREE_BYTES) {"
+          new_guard = "if (!zipFile.exists() && free > 0 && free < MIN_FREE_BYTES && !new File(targetDir, Utils.INSTALL_MARKER).isFile()) {"
+          assert s.count(old_guard) == 1
+          s = s.replace(old_guard, new_guard)
+
+          # 3) Delta extract: skip entries already installed with identical content
+          #    (size + CRC32), so an update only adds/changes files that differ.
+          anchor_in = "                InputStream zin = zip.getInputStream(e);"
+          skip_block = """                if (outFile.isFile() && entryUnchanged(outFile, e)) {
+                              files++;
+                              continue;
+                          }
+          """
+          assert s.count(anchor_in) == 1
+          s = s.replace(anchor_in, skip_block + anchor_in)
+
+          # 4) Marker now stores the pack identity (hash of the download URL) so the
+          #    launcher can tell which pack is installed and update it in place.
+          assert s.count('"v1 installed"') == 1
+          s = s.replace('"v1 installed"', 'packId()')
+
+          # 5) Helpers + update check, inserted before onBind.
+          anchor_bind = "    @Override\n    public IBinder onBind(Intent intent) {"
+          helpers = '''    /** Identity of the currently linked pack: SHA-256 of the download URL. */
+              private static String packId() {
+                  try {
+                      java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                      byte[] h = md.digest(URL.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                      StringBuilder sb = new StringBuilder();
+                      for (byte b : h) {
+                          sb.append(String.format("%02x", Integer.valueOf(b & 0xff)));
+                      }
+                      return sb.toString();
+                  } catch (Throwable ignored) {
+                      return URL;
+                  }
+              }
+
+              /**
+               * True when a pack is already installed but it is NOT the pack at the
+               * current URL (e.g. the owner uploaded a new map zip / changed files).
+               * The launcher then runs an in-place update: the new pack downloads
+               * and only new/changed files are applied - the existing install and
+               * all unchanged files stay untouched.
+               */
+              public static boolean needsPackUpdate(Context context) {
+                  try {
+                      File root = context.getExternalFilesDir(null);
+                      if (root == null) return false;
+                      File marker = new File(root, Utils.INSTALL_MARKER);
+                      if (!marker.isFile()) return false;
+                      byte[] buf = new byte[(int) Math.min(marker.length(), 4096L)];
+                      java.io.FileInputStream in = new java.io.FileInputStream(marker);
+                      int n = in.read(buf);
+                      in.close();
+                      String stored = n > 0
+                              ? new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8).trim()
+                              : "";
+                      return !packId().equals(stored);
+                  } catch (Throwable ignored) {
+                      return false;
+                  }
+              }
+
+              /** True when the installed file already matches the zip entry (size + CRC32). */
+              private static boolean entryUnchanged(File f, ZipEntry e) {
+                  try {
+                      if (f.length() != e.getSize()) return false;
+                      long crc = e.getCrc();
+                      if (crc < 0) return true;
+                      java.util.zip.CRC32 c = new java.util.zip.CRC32();
+                      java.io.InputStream in = new java.io.FileInputStream(f);
+                      try {
+                          byte[] buf = new byte[65536];
+                          int n;
+                          while ((n = in.read(buf)) > 0) {
+                              c.update(buf, 0, n);
+                          }
+                      } finally {
+                          in.close();
+                      }
+                      return c.getValue() == crc;
+                  } catch (Throwable ignored) {
+                      return false;
+                  }
+              }
+
+          '''
+          assert s.count(anchor_bind) == 1
+          s = s.replace(anchor_bind, helpers + anchor_bind)
+          p.write_text(s)
+          print("CacheDownloadService patched OK")
+
+          # --- MainFragment.java: route Play to the pack updater when one is due ---
+          p2 = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/fragments/MainFragment.java")
+          t = p2.read_text()
+          old_triple = """        Utils.prepareClientSettings(requireContext());
+                  if (Utils.isGameInstalled()) {
+                      startGameTimer();
+                      return;
+                  }"""
+          new_triple = """        if (com.multirium.mobile.launcher.CacheDownloadService.needsPackUpdate(requireContext())) {
+                      requireActivity().getSupportFragmentManager().beginTransaction()
+                              .replace(R.id.fragmentContainer, new DownloadFilesFragment())
+                              .commit();
+                      return;
+                  }
+                  Utils.prepareClientSettings(requireContext());
+                  if (Utils.isGameInstalled()) {
+                      startGameTimer();
+                      return;
+                  }"""
+          assert t.count(old_triple) == 1, t.count(old_triple)
+          t = t.replace(old_triple, new_triple)
+          p2.write_text(t)
+          print("MainFragment patched OK")
+          PY
           # Version bump (CI copy only): source declares 216/"1.0.0"; bump
-          # versionCode 216 -> 234 (previous no-SP-logo build was 233) so this APK
+          # versionCode 216 -> 235 (previous new HUD build was 234) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 234/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 235/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -612,12 +755,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-newhud-234"
-          NOTES="Shadowplay RP new HUD fixed launcher source build (com.shadowplay.rp, versionCode 234, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 233 no-SP-logo build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService left exactly as in the source; pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
+          TAG="source-newhudmap-235"
+          NOTES="Shadowplay RP new HUD fixed launcher source build + full map pack update (com.shadowplay.rp, versionCode 235, versionName 1.0.0 - versionCode bumped in CI from source-declared 216 so it installs over the previous 234 new HUD build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link in CacheDownloadService set in CI to the owner's Dropbox Shadowplay_Full_Map.zip with in-place delta pack updates (installed-pack identity from the link hash; only new/changed files - size+CRC32 verified - are applied on update, existing installs stay untouched); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD fixed 1.0.0 (234) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP new HUD + Full Map update 1.0.0 (235) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
