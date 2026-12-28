@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 240 (previous build was 239) so the APK installs as an update over it.
+# 241 (previous build was 240) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-gpsmenu-240.
+# published here as the single release asset of tag source-scshop-241.
 
 on:
   push:
@@ -610,10 +610,69 @@ jobs:
           # files.zip exactly as in source, marker = "v1 installed", Play
           # launches the installed game or downloads the pack only when
           # nothing is installed.
+          # SC store patch (CI copy only): point ScConfig at the Supabase
+          # sc-payments edge backend (test Key ID embedded; the Key Secret
+          # stays in Supabase secrets as SC_RAZORPAY_KEY_SECRET, never in the
+          # app) and make ScStoreActivity verify the payment with the backend
+          # (signature check + server-side payment fetch) on success.
+          # Anchor-based; fails loudly if anchors are missing. Idempotent:
+          # skipped when the source already points at sc-payments.
+          python3 - <<'PY'
+          import pathlib
+
+          pcfg = pathlib.Path("app/src/main/java/com/multirium/mobile/shadowplay/ScConfig.java")
+          scfg = pcfg.read_text()
+          if "functions/v1/sc-payments" in scfg:
+              print("ScConfig already points at sc-payments - skipping SC store patch")
+              raise SystemExit(0)
+          assert scfg.count('PAYMENT_API_URL = ""') == 1
+          scfg = scfg.replace('PAYMENT_API_URL = ""', 'PAYMENT_API_URL = "https://eimgcodrshaqaywkvhbo.supabase.co/functions/v1/sc-payments"')
+          assert scfg.count('RAZORPAY_KEY_ID = ""') == 1
+          scfg = scfg.replace('RAZORPAY_KEY_ID = ""', 'RAZORPAY_KEY_ID = "rzp_test_U7A4Hi9N0UQ0QR"')
+          pcfg.write_text(scfg)
+          print("ScConfig patched OK")
+
+          p = pathlib.Path("app/src/main/java/com/multirium/mobile/shadowplay/ScStoreActivity.java")
+          s = p.read_text()
+          assert s.count("import com.razorpay.PaymentResultListener;") == 1
+          s = s.replace("import com.razorpay.PaymentResultListener;", "import com.razorpay.PaymentResultWithDataListener;")
+          assert s.count("implements PaymentResultListener") == 1
+          s = s.replace("implements PaymentResultListener", "implements PaymentResultWithDataListener")
+          old_success = """    @Override public void onPaymentSuccess(String id) {
+                  new AlertDialog.Builder(this).setTitle("Payment received")
+                      .setMessage("Your Shadow Coins are added within about a minute once the payment is verified. Check /spsc in game.")
+                      .setPositiveButton("OK", null).show();
+              }"""
+          new_success = """    @Override public void onPaymentSuccess(final String paymentId, final JSONObject data) {
+                  final String orderId = data.optString("razorpay_order_id", "");
+                  final String signature = data.optString("razorpay_signature", "");
+                  new Thread(() -> {
+                      String msg = "Payment received. Verification is pending - your SC will be added within about a minute. Check /spsc in game.";
+                      try {
+                          HttpURLConnection c = (HttpURLConnection) new URL(ScConfig.PAYMENT_API_URL + "/sc/verify").openConnection();
+                          c.setRequestMethod("POST");
+                          c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setDoOutput(true);
+                          c.setRequestProperty("Content-Type", "application/json");
+                          JSONObject req = new JSONObject();
+                          req.put("order_id", orderId); req.put("payment_id", paymentId); req.put("signature", signature);
+                          OutputStream os = c.getOutputStream();
+                          os.write(req.toString().getBytes("UTF-8")); os.close();
+                          if (c.getResponseCode() == 200) msg = "Payment verified! Your Shadow Coins will be added within about a minute. Check /spsc in game.";
+                      } catch (Exception e) { /* pending: backend webhook/verify retry still credits the order */ }
+                      final String fmsg = msg;
+                      runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Payment received")
+                          .setMessage(fmsg).setPositiveButton("OK", null).show());
+                  }).start();
+              }"""
+          assert s.count(old_success) == 1
+          s = s.replace(old_success, new_success)
+          p.write_text(s)
+          print("ScStoreActivity patched OK")
+          PY
           # Version bump (CI copy only): source declares 237/"1.0.0"; bump
-          # versionCode 237 -> 240 (previous build was 239) so this APK
+          # versionCode 237 -> 241 (previous build was 240) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 240/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 241/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -666,12 +725,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-gpsmenu-240"
-          NOTES="Shadowplay RP launcher (GPS menu fixed source: Shadowplay_RP_Launcher_FULL_SOURCE_GPS_MENU_FIXED.zip from Drive) build + old map pack (com.shadowplay.rp, versionCode 240, versionName 1.0.0 - versionCode bumped in CI from source-declared 237 so it installs over the previous 239 build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
+          TAG="source-scshop-241"
+          NOTES="Shadowplay RP launcher (GPS menu fixed source + SC store Razorpay payments via Supabase sc-payments backend, test mode) build + old map pack (com.shadowplay.rp, versionCode 241, versionName 1.0.0 - versionCode bumped in CI from source-declared 237 so it installs over the previous 240 build; versionName unchanged), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher (GPS menu fixed source, aura verified) 1.0.0 (240) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher (GPS menu fixed + SC store Razorpay, aura verified) 1.0.0 (241) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
