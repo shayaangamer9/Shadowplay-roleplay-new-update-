@@ -635,7 +635,7 @@ jobs:
           p = pathlib.Path("app/src/main/java/com/multirium/mobile/shadowplay/ScStoreActivity.java")
           s = p.read_text()
           assert s.count("import com.razorpay.PaymentResultListener;") == 1
-          s = s.replace("import com.razorpay.PaymentResultListener;", "import com.razorpay.PaymentResultWithDataListener;")
+          s = s.replace("import com.razorpay.PaymentResultListener;", "import com.razorpay.PaymentResultWithDataListener;\nimport com.razorpay.PaymentData;")
           assert s.count("implements PaymentResultListener") == 1
           s = s.replace("implements PaymentResultListener", "implements PaymentResultWithDataListener")
           old_success = """    @Override public void onPaymentSuccess(String id) {
@@ -643,9 +643,9 @@ jobs:
                       .setMessage("Your Shadow Coins are added within about a minute once the payment is verified. Check /spsc in game.")
                       .setPositiveButton("OK", null).show();
               }"""
-          new_success = """    @Override public void onPaymentSuccess(final String paymentId, final JSONObject data) {
-                  final String orderId = data.optString("razorpay_order_id", "");
-                  final String signature = data.optString("razorpay_signature", "");
+          new_success = """    @Override public void onPaymentSuccess(final String paymentId, final PaymentData data) {
+                  final String orderId = data != null && data.getOrderId() != null ? data.getOrderId() : "";
+                  final String signature = data != null && data.getSignature() != null ? data.getSignature() : "";
                   new Thread(() -> {
                       String msg = "Payment received. Verification is pending - your SC will be added within about a minute. Check /spsc in game.";
                       try {
@@ -666,6 +666,14 @@ jobs:
               }"""
           assert s.count(old_success) == 1
           s = s.replace(old_success, new_success)
+          old_error = """    @Override public void onPaymentError(int code, String msg) {
+                  Toast.makeText(this, "Payment not completed. You were not charged for SC.", Toast.LENGTH_LONG).show();
+              }"""
+          new_error = """    @Override public void onPaymentError(int code, String msg, PaymentData data) {
+                  Toast.makeText(this, "Payment not completed. You were not charged for SC.", Toast.LENGTH_LONG).show();
+              }"""
+          assert s.count(old_error) == 1
+          s = s.replace(old_error, new_error)
           p.write_text(s)
           print("ScStoreActivity patched OK")
           PY
