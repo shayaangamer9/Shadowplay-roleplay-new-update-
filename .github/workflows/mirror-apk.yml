@@ -8,6 +8,9 @@ name: Mirror APK parts for Drive
 # trigger workflows, so this cannot start the main build.
 
 on:
+  push:
+    branches: ["arena/ddfaccc7-shadowplay-roleplay-new-update"]
+    paths: [".github/workflows/mirror-apk.yml"]
   workflow_dispatch:
     inputs:
       tag:
