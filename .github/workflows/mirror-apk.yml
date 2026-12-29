@@ -1,0 +1,60 @@
+name: Mirror APK parts for Drive
+
+# Splits a published release APK into <100MB parts and pushes them to the
+# orphan branch "apk-mirror-244" so the parts can be fetched into the
+# workspace and re-uploaded to Google Drive/Dropbox (connectors cap at
+# 100 MB per file; the APK is ~117 MB). Manual dispatch only.
+# The orphan branch carries no workflow files, and token pushes never
+# trigger workflows, so this cannot start the main build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to mirror"
+        required: true
+        default: "source-latest-244"
+
+permissions:
+  contents: write
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download release APK and split into parts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          gh release download "$TAG" --pattern app-release.apk --output app-release.apk
+          ls -l app-release.apk
+          SIZE=$(stat -c%s app-release.apk)
+          SHA=$(sha256sum app-release.apk | cut -d' ' -f1)
+          split -b 60m -d app-release.apk part_
+          ls -l part_*
+          {
+            echo "Shadowplay APK split mirror"
+            echo "Source release tag: $TAG"
+            echo "Full APK size bytes: $SIZE"
+            echo "Full APK sha256: $SHA"
+            echo "Join with: cat part_00 part_01 > app-release.apk"
+          } > README.txt
+          cat README.txt
+          echo "SHA256=$SHA SIZE=$SIZE TAG=$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push parts to orphan branch apk-mirror-244
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan apk-mirror-244
+          git rm -rf . >/dev/null 2>&1 || true
+          git add part_00 part_01 README.txt
+          git commit -m "APK split parts for Drive mirror (see README.txt)"
+          git push -f origin apk-mirror-244
+          echo "Pushed parts to branch apk-mirror-244" >> "$GITHUB_STEP_SUMMARY"
