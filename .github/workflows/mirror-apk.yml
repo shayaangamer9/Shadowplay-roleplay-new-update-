@@ -2,7 +2,7 @@ name: Mirror APK parts for Drive
 
 # Splits a published release APK into <100MB parts and pushes them to the
 # (latest release is mirrored when triggered by push; tag input for manual dispatch)
-# orphan branch "apk-mirror-244" so the parts can be fetched into the
+# orphan branch "apk-mirror-244" (name kept stable across builds) so parts can be fetched into the
 # workspace and re-uploaded to Google Drive/Dropbox (connectors cap at
 # 100 MB per file; the APK is ~117 MB). Manual dispatch only.
 # The orphan branch carries no workflow files, and token pushes never
