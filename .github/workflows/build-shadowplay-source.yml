@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 248 (previous build was 247) so the APK installs as an update over it.
+# 249 (previous build was 248) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-aura-248.
+# published here as the single release asset of tag source-aura-249.
 
 on:
   push:
@@ -89,9 +89,9 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          PART_IDS = ["1xCUHBL6BD_IMSisvsZn49PY4RR6fAYKk"]
-          PART_MD5 = ["f518872da0ce1304925b8b01c290facf"]
-          EXPECTED_MD5 = "f518872da0ce1304925b8b01c290facf"
+          PART_IDS = ["1JhF7zlZVMVpAt4yrOtgUzDHHIpO2LlR2", "1DZQK7lSbn7gVZ2xt3MamyHReVQW-bdLW", "1PYt0UkGwGe-8J6qy7BuF7ZeNwxhSPESP", "16uVnQcfdRsqh_y1saMOCXkQwgfQwb6rL"]
+          PART_MD5 = ["44de3476cf000cd0992e908edff77050", "fa08345b51fc612b91527202abe3b71f", "75786b30e84f72f7ca60ef7e6d656956", "46d493cf67b8e1b9dd1e907b4aaa78ca"]
+          EXPECTED_MD5 = "34bc057b43bfa5caa1c46ded181fbfee"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
@@ -749,9 +749,9 @@ jobs:
               print("MainActivity gate patched OK")
           PY
           # Version bump (CI copy only): source declares 242/"1.0.0"; bump
-          # versionCode 245 -> 248 (previous build was 247) so this APK
+          # versionCode 245 -> 249 (previous build was 248) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 248/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 249/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -804,12 +804,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-aura-248"
-          NOTES="Shadowplay RP launcher (3D-AURA-RESTORED source (updated 245 full source, launcher_249 zip v2): Authorization login first + GPS menu + SC store Razorpay via Supabase + Supabase launcher accounts/news/admin hub) build + old map pack (com.shadowplay.rp, versionCode 248, versionName 1.0.0 - versionCode bumped in CI from source-declared 245 so it installs over the previous 247 build; versionName unchanged; original 3D aura renderer restored in source (RenderAuraWorld active)), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
+          TAG="source-aura-249"
+          NOTES="Shadowplay RP launcher (3D-AURA-RESTORED source (updated 245 full source, 246_FULL_SOURCE 4-part split folder): Authorization login first + GPS menu + SC store Razorpay via Supabase + Supabase launcher accounts/news/admin hub) build + old map pack (com.shadowplay.rp, versionCode 249, versionName 1.0.0 - versionCode bumped in CI from source-declared 245 so it installs over the previous 248 build; versionName unchanged; original 3D aura renderer restored in source (RenderAuraWorld active)), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit)."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher (3D aura restored + Authorization login first + GPS menu + SC store + launcher hub) 1.0.0 (248) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher (3D aura restored + Authorization login first + GPS menu + SC store + launcher hub) 1.0.0 (249) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
