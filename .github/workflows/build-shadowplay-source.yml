@@ -690,6 +690,7 @@ jobs:
           # manifest activities + MainActivity hook are added only when missing.
           cp "$GITHUB_WORKSPACE/launcher_hub_src/LauncherGateActivity.java" app/src/main/java/com/multirium/mobile/shadowplay/
           mkdir -p app/src/main/res/drawable-nodpi
+          find app/src/main/res -name "bg_auth_login.*" -type f -delete
           cp "$GITHUB_WORKSPACE/launcher_hub_src/bg_auth_login.jpg" app/src/main/res/drawable-nodpi/
           grep -q "LauncherGateActivity" app/src/main/AndroidManifest.xml || cp "$GITHUB_WORKSPACE/launcher_hub_src/"*.java app/src/main/java/com/multirium/mobile/shadowplay/
           python3 - <<'PY'
