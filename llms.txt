@@ -3,7 +3,7 @@
 > Shadowplay RP is a next-gen mobile roleplay (RP) game and community featuring ShadowPad OS 1, custom supercars, in-game jobs, official factions, and community events (New Year 2027 edition).
 
 ## Official Website
-- [Home](https://shayaangamer9.github.io/shadowplay-rp/): Official landing page for Shadowplay RP, featuring game overview, ShadowPad OS 1 showcase, official factions, map districts, news & announcements, gallery, and community links.
+- [Home](https://shayaangamer9.github.io/Shadowplay-roleplay-new-update-/): Official landing page for Shadowplay RP, featuring game overview, ShadowPad OS 1 showcase, official factions, map districts, news & announcements, gallery, and community links.
 
 ## Key Features
 - **Platform**: Mobile Roleplay (Android APK)

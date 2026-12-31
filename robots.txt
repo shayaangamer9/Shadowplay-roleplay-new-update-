@@ -22,4 +22,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://shayaangamer9.github.io/shadowplay-rp/sitemap.xml
+Sitemap: https://shayaangamer9.github.io/Shadowplay-roleplay-new-update-/sitemap.xml
