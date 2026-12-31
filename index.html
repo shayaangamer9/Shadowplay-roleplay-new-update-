@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Shadowplay RP — Official Site | New Year 2027</title>
+  <meta name="description" content="Shadowplay RP — Next-gen mobile roleplay with ShadowPad OS 1, supercars, jobs, factions, and community events." />
+  <meta name="keywords" content="Shadowplay RP, Shadowplay Roleplay, mobile RP, ShadowPad OS, mobile roleplay game, RP server" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://shayaangamer9.github.io/shadowplay-rp/" />
+  <meta name="theme-color" content="#05080d" />
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://shayaangamer9.github.io/shadowplay-rp/" />
+  <meta property="og:site_name" content="Shadowplay RP" />
+  <meta property="og:title" content="Shadowplay RP — Official Site | New Year 2027" />
+  <meta property="og:description" content="Next-gen mobile roleplay with ShadowPad OS 1, supercars, jobs, official factions, and community events." />
+  <meta property="og:image" content="https://shayaangamer9.github.io/shadowplay-rp/images/hero_city.jpg" />
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Shadowplay RP — Official Site | New Year 2027" />
+  <meta name="twitter:description" content="Next-gen mobile roleplay with ShadowPad OS 1, supercars, jobs, official factions, and community events." />
+  <meta name="twitter:image" content="https://shayaangamer9.github.io/shadowplay-rp/images/hero_city.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Shadowplay RP",
+          "url": "https://shayaangamer9.github.io/shadowplay-rp/",
+          "description": "Next-gen mobile roleplay with ShadowPad OS 1, supercars, jobs, official factions, and community events."
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Shadowplay RP",
+          "url": "https://shayaangamer9.github.io/shadowplay-rp/",
+          "description": "Shadowplay RP is a next-gen mobile roleplay game featuring ShadowPad OS 1, supercars, jobs, official factions, and community events.",
+          "genre": ["Role-playing", "Simulation", "Multiplayer"],
+          "gamePlatform": "Android",
+          "applicationCategory": "Game"
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #05080d;
+      --bg-2: #0a1018;
+      --surface: rgba(14, 21, 31, 0.8);
+      --surface-solid: #0e151f;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-green: rgba(57, 255, 20, 0.36);
+      --text: #f3f7fa;
+      --muted: #9eb0c2;
+      --green: #39ff14;
+      --green-soft: #22d65c;
+      --cyan: #00d4ff;
+      --gold: #ffd54f;
+      --rose: #ff4d79;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --max: 1180px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--font); }
+    body {
+      background:
+        radial-gradient(1200px 620px at 82% -10%, rgba(57, 255, 20, 0.09), transparent 60%),
+        radial-gradient(900px 540px at 12% 8%, rgba(0, 212, 255, 0.09), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    button, input, textarea, select { font-family: inherit; }
+    button { cursor: pointer; }
+
+    /* Navbar */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 60;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 8, 13, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #102418, #0b1623);
+      border: 1px solid var(--border-green);
+      display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.2);
+      color: var(--green);
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: -0.02em;
+    }
+    .brand span { color: var(--green); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { border-color: var(--border-green); background: rgba(57, 255, 20, 0.08); transform: translateY(-1px); }
+    .icon-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(255, 213, 79, 0.12); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 92vh;
+      display: flex;
+      align-items: center;
+      padding: 112px 20px 64px;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url("images/hero_city.jpg");
+      background-size: cover;
+      background-position: center 55%;
+      opacity: 0.38;
+      transform: scale(1.03);
+      filter: saturate(1.1) contrast(1.06);
+      pointer-events: none;
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(5, 8, 13, 0.86) 0%, rgba(5, 8, 13, 0.48) 38%, rgba(5, 8, 13, 0.82) 78%, var(--bg) 100%),
+        radial-gradient(640px 420px at 50% 24%, rgba(255, 213, 79, 0.08), transparent 70%);
+      pointer-events: none;
+    }
+    #skyCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 3;
+      max-width: var(--max);
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 74px;
+      pointer-events: none;
+    }
+    .hero-inner a, .hero-inner button, .hero-inner .countdown, .hero-inner .hero-hint { pointer-events: auto; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(5, 8, 13, 0.72);
+      border: 1px solid var(--border-green);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .dot-live {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6.2vw, 4.9rem);
+      font-weight: 900;
+      line-height: 0.98;
+      letter-spacing: -0.025em;
+      text-transform: uppercase;
+      text-shadow: 0 10px 40px rgba(0, 0, 0, 0.75);
+      margin-bottom: 14px;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(90deg, var(--green), #a8ff78 48%, var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      max-width: 610px;
+      color: #d6e2ed;
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      margin-bottom: 24px;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.8);
+    }
+
+    /* Countdown */
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(66px, 84px));
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .cd-box {
+      background: rgba(8, 13, 21, 0.78);
+      border: 1px solid rgba(255, 213, 79, 0.34);
+      border-radius: 14px;
+      padding: 10px 8px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
+    }
+    .cd-num {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .cd-lbl {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .cd-celebrate {
+      display: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 213, 79, 0.18), rgba(57, 255, 20, 0.18));
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 26px;
+      box-shadow: 0 0 28px rgba(255, 213, 79, 0.28);
+    }
+
+    /* CTA Buttons */
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-sm { padding: 9px 15px; font-size: 0.84rem; border-radius: 11px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), var(--green-soft));
+      color: #041007;
+      box-shadow: 0 10px 28px rgba(57, 255, 20, 0.28);
+    }
+    .btn-primary:hover { box-shadow: 0 14px 36px rgba(57, 255, 20, 0.42); }
+    .btn-glass {
+      background: rgba(12, 18, 28, 0.78);
+      border-color: var(--border);
+      color: var(--text);
+      backdrop-filter: blur(10px);
+    }
+    .btn-glass:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), #ffb300);
+      color: #161002;
+      box-shadow: 0 10px 26px rgba(255, 213, 79, 0.24);
+    }
+    .btn-danger {
+      background: rgba(255, 77, 121, 0.16);
+      border-color: rgba(255, 77, 121, 0.4);
+      color: #ff8aa8;
+    }
+    .btn-danger:hover { background: rgba(255, 77, 121, 0.28); }
+    .hero-hint {
+      font-size: 0.78rem;
+      color: #b7c6d6;
+      opacity: 0.9;
+      background: rgba(5, 8, 13, 0.56);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Highlight Strip */
+    .server-strip {
+      max-width: var(--max);
+      margin: -22px auto 0;
+      padding: 0 20px;
+      position: relative;
+      z-index: 4;
+    }
+    .strip-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.45);
+    }
+    .strip-item {
+      padding: 18px 20px;
+      background: rgba(10, 16, 24, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .strip-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .strip-value { font-size: 1rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Sections */
+    section { padding: 72px 20px; }
+    .container { max-width: var(--max); margin: 0 auto; }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .sec-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--green);
+      margin-bottom: 6px;
+    }
+    .sec-title {
+      font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .sec-desc { color: var(--muted); max-width: 560px; font-size: 0.96rem; margin-top: 8px; }
+
+    /* Grids & Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--border-green); box-shadow: 0 16px 36px rgba(0,0,0,0.35); }
+    .f-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      background: rgba(57, 255, 20, 0.1);
+      border: 1px solid rgba(57, 255, 20, 0.25);
+      color: var(--green);
+      margin-bottom: 16px;
+    }
+    .f-icon.cyan { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.28); color: var(--cyan); }
+    .f-icon.gold { background: rgba(255, 213, 79, 0.1); border-color: rgba(255, 213, 79, 0.3); color: var(--gold); }
+    .card h3 { font-size: 1.12rem; font-weight: 800; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 0.92rem; }
+    .faction-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .faction-list li {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(57,255,20,0.09);
+      border: 1px solid rgba(57,255,20,0.28);
+      color: var(--green);
+    }
+
+    /* News cards */
+    .news-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 0.76rem; color: var(--muted); }
+
+    /* Filter Pills */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .pill:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+    .pill.active { background: var(--green); color: #041007; border-color: var(--green); }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .shot {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .shot.wide { grid-column: span 2; }
+    .shot:hover { transform: translateY(-3px); border-color: var(--border-green); }
+    .shot img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.35s ease; }
+    .shot:hover img { transform: scale(1.04); }
+    .shot-cap {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(8, 13, 21, 0.92);
+    }
+    .shot-cap strong { font-size: 0.96rem; display: block; }
+    .shot-cap span { font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(57, 255, 20, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(57, 255, 20, 0.28);
+      white-space: nowrap;
+    }
+    .badge.cyan { background: rgba(0, 212, 255, 0.12); color: var(--cyan); border-color: rgba(0, 212, 255, 0.3); }
+    .badge.gold { background: rgba(255, 213, 79, 0.12); color: var(--gold); border-color: rgba(255, 213, 79, 0.32); }
+
+    /* ShadowPad Interactive Showcase */
+    .pad-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: center; }
+    .pad-frame {
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border-green);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 40px rgba(57, 255, 20, 0.08);
+    }
+    .pad-apps { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; }
+    .app-chip {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .app-chip:hover { border-color: var(--cyan); color: var(--cyan); }
+    .app-chip.active { background: rgba(0, 212, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
+    .app-detail {
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: rgba(8, 13, 21, 0.86);
+      border: 1px solid var(--border);
+    }
+    .app-detail strong { color: var(--cyan); font-size: 0.98rem; display: block; margin-bottom: 4px; }
+    .app-detail p { color: var(--muted); font-size: 0.9rem; }
+
+    /* New Year 2027 Banner */
+    .ny-banner {
+      border-radius: 24px;
+      padding: 36px;
+      background:
+        radial-gradient(600px 260px at 88% 15%, rgba(255, 213, 79, 0.16), transparent 65%),
+        radial-gradient(500px 240px at 10% 85%, rgba(57, 255, 20, 0.12), transparent 60%),
+        linear-gradient(135deg, #0d1420, #091513);
+      border: 1px solid rgba(255, 213, 79, 0.34);
+      box-shadow: 0 22px 60px rgba(0,0,0,0.45);
+    }
+    .ny-top { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 24px; }
+    .ny-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .ny-card { background: rgba(5, 8, 13, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--radius-sm); padding: 18px; }
+    .ny-card h4 { font-size: 1rem; color: var(--gold); margin-bottom: 6px; }
+    .ny-card p { font-size: 0.88rem; color: var(--muted); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(255, 213, 79, 0.1);
+      border: 1px solid rgba(255, 213, 79, 0.28);
+      margin-bottom: 12px;
+    }
+
+    /* Team */
+    .founder-hero {
+      background:
+        radial-gradient(500px 180px at 85% 50%, rgba(57, 255, 20, 0.14), transparent 70%),
+        linear-gradient(135deg, rgba(14, 24, 20, 0.92), rgba(10, 16, 26, 0.92));
+      border: 1px solid var(--border-green);
+      border-radius: var(--radius);
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.35);
+    }
+    .founder-id { display: flex; align-items: center; gap: 16px; }
+    .avatar {
+      width: 54px; height: 54px;
+      border-radius: 16px;
+      display: grid; place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #041007;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      flex-shrink: 0;
+    }
+    .avatar.sm { width: 40px; height: 40px; border-radius: 12px; font-size: 0.9rem; color: var(--text); background: linear-gradient(135deg, #1b2838, #121c29); border: 1px solid var(--border); }
+    .founder-role { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); }
+    .founder-name { font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 900; line-height: 1.15; }
+    .team-group { margin-top: 22px; }
+    .team-group-title { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cyan); margin-bottom: 12px; }
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+    .member { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .member-name { font-weight: 800; font-size: 0.93rem; line-height: 1.25; }
+    .member-handle { font-size: 0.78rem; color: var(--muted); }
+
+    /* Steps */
+    .step-num { width: 34px; height: 34px; border-radius: 10px; background: var(--green); color: #041007; font-weight: 900; display: grid; place-items: center; margin-bottom: 14px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--green); }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); padding: 34px 20px 44px; background: #04070b; }
+    .foot-inner { max-width: var(--max); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.86rem; color: var(--muted); }
+    .foot-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .staff-trigger {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .staff-trigger:hover { color: var(--green); border-color: var(--border-green); }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(3, 6, 10, 0.92);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .modal.open { display: flex; }
+    .lb-box { max-width: 1060px; width: 100%; background: var(--surface-solid); border: 1px solid var(--border-green); border-radius: var(--radius); overflow: hidden; }
+    .lb-box img { width: 100%; max-height: 75vh; object-fit: contain; background: #000; }
+    .lb-foot { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+    /* Admin Panel */
+    .admin-box {
+      max-width: 860px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0b111a;
+      border: 1px solid var(--border-green);
+      border-radius: 20px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+    }
+    .admin-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: rgba(11,17,26,0.96);
+      backdrop-filter: blur(10px);
+      z-index: 2;
+    }
+    .admin-head h3 { font-size: 1.12rem; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .admin-body { padding: 22px; }
+    .auth-card { max-width: 420px; margin: 12px auto; text-align: left; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(5, 8, 13, 0.85);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--green); }
+    .field textarea { min-height: 84px; resize: vertical; }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+    .tab-btn.active { background: var(--green); color: #041007; border-color: var(--green); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .row-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .row-item strong { font-size: 0.92rem; display: block; }
+    .row-item span { font-size: 0.78rem; color: var(--muted); }
+    .publish-bar {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .auth-msg { font-size: 0.84rem; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; display: none; }
+    .auth-msg.err { display: block; background: rgba(255,77,121,0.14); border: 1px solid rgba(255,77,121,0.35); color: #ff9cb5; }
+    .auth-msg.ok { display: block; background: rgba(57,255,20,0.12); border: 1px solid var(--border-green); color: var(--green); }
+    .auth-msg.info { display: block; background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.32); color: var(--cyan); }
+    .thumb-mini { width: 72px; height: 42px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 160;
+      background: #0f1b14;
+      color: var(--green);
+      border: 1px solid var(--border-green);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .strip-card { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .gallery-grid, .ny-cards { grid-template-columns: repeat(2, 1fr); }
+      .shot.wide { grid-column: span 1; }
+      .pad-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .hero { min-height: 88vh; padding-top: 96px; }
+      .hero-inner { padding-top: 56px; }
+      .grid-3, .grid-2, .gallery-grid, .ny-cards, .strip-card { grid-template-columns: 1fr; }
+      .countdown { grid-template-columns: repeat(4, minmax(58px, 1fr)); gap: 8px; }
+      .cd-num { font-size: 1.25rem; }
+      .ny-banner { padding: 24px 18px; }
+      .icon-btn span.lbl { display: none; }
+    }
+
+    /* Official Studio Polish */
+    .hero-bg { opacity: 0.52; filter: saturate(1.16) contrast(1.08); }
+    .hero-scrim {
+      background:
+        linear-gradient(180deg, rgba(5, 8, 13, 0.80) 0%, rgba(5, 8, 13, 0.36) 36%, rgba(5, 8, 13, 0.84) 76%, var(--bg) 100%),
+        radial-gradient(760px 440px at 50% 28%, rgba(57, 255, 20, 0.08), transparent 72%);
+    }
+    .nav { background: rgba(5, 8, 13, 0.82); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--green), var(--green-soft));
+      color: #041007;
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(57, 255, 20, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(57, 255, 20, 0.4); }
+    .studio-kicker {
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #cfe0ee;
+      font-weight: 700;
+      margin-bottom: 10px;
+      opacity: 0.9;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(16, 24, 36, 0.86), rgba(9, 14, 22, 0.9));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .showcase-band {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 28px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(12, 19, 30, 0.88), rgba(8, 13, 20, 0.94));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.42);
+    }
+    .showcase-media {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .showcase-list { list-style: none; margin-top: 16px; display: grid; gap: 10px; }
+    .showcase-list li {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.92rem; color: #d6e2ed;
+    }
+    .showcase-list li::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 10px var(--green); flex-shrink: 0;
+    }
+    @media (max-width: 960px) { .showcase-band { grid-template-columns: 1fr; padding: 20px; } }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">SP</span>
+        SHADOWPLAY <span>RP</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#news">News</a>
+        <a href="#shadowpad">ShadowPad</a>
+        <a href="#world">RP World</a>
+        <a href="#team">Team</a>
+        <a href="#play">Play</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="soundToggle" type="button" aria-label="Toggle fireworks sound">
+          <span id="soundIcon">🔇</span><span class="lbl">Sound</span>
+        </button>
+        <button class="icon-btn" id="launchBtn" type="button" aria-label="Launch fireworks" title="Launch fireworks">🎆</button>
+        <a class="nav-cta" href="#play">Play Now</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero with New Year 2027 Sky & Fireworks -->
+  <section class="hero" id="top">
+    <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <canvas id="skyCanvas" aria-label="Interactive New Year 2027 fireworks sky"></canvas>
+
+    <div class="hero-inner">
+      <div class="eyebrow"><span class="dot-live"></span> <span id="heroStatus">Server 1 Live &middot; New Year 2027 Edition</span></div>
+      <div class="studio-kicker">Official Mobile Roleplay Studio</div>
+      <h1>SHADOWPLAY <span class="accent">ROLEPLAY</span></h1>
+      <p class="hero-sub" id="heroSub">ShadowPad OS 1 tablet, supercars, and mobile roleplay built for smooth everyday play.</p>
+
+      <div class="countdown" id="countdown" aria-label="Countdown to New Year 2027">
+        <div class="cd-box"><div class="cd-num" id="cdDays">00</div><div class="cd-lbl">Days</div></div>
+        <div class="cd-box"><div class="cd-num" id="cdHours">00</div><div class="cd-lbl">Hours</div></div>
+        <div class="cd-box"><div class="cd-num" id="cdMins">00</div><div class="cd-lbl">Minutes</div></div>
+        <div class="cd-box"><div class="cd-num" id="cdSecs">00</div><div class="cd-lbl">Seconds</div></div>
+      </div>
+      <div class="cd-celebrate" id="cdCelebrate">🎉 HAPPY NEW YEAR 2027 — WELCOME TO SHADOWPLAY RP 🎉</div>
+
+      <div class="cta-row" id="heroCtaRow">
+        <a class="btn btn-primary" id="heroPlayBtn" href="#play">▶ Play Shadowplay RP</a>
+        <a class="btn btn-glass" id="heroDiscordBtn" href="#play" style="display:none;" target="_blank" rel="noopener">Discord</a>
+        <button class="btn btn-gold" id="finaleBtn" type="button">✨ 2027 Grand Finale</button>
+      </div>
+      <div class="hero-hint">Tip: Tap anywhere in the dark sky above to launch custom fireworks</div>
+    </div>
+  </section>
+
+  <!-- Highlight Strip -->
+  <div class="server-strip">
+    <div class="strip-card">
+      <div class="strip-item">
+        <span class="strip-label">Server Status</span>
+        <span class="strip-value" style="color: var(--green);" id="stripStatus">● Server 1 Live</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label">Platform</span>
+        <span class="strip-value">Android Mobile</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label">Tablet OS</span>
+        <span class="strip-value" style="color: var(--gold);">18 Built-In Apps</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label">Exclusive UI</span>
+        <span class="strip-value" style="color: var(--cyan);">ShadowPad OS 1</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Why Shadowplay RP</div>
+          <h2 class="sec-title">Built to Outshine Standard Mobile RP</h2>
+          <p class="sec-desc">Every feature on this page comes straight from our live Server 1 build and custom Android launcher.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"/></svg>
+          </div>
+          <h3>Player Hub &amp; Profiles</h3>
+          <p>Clean character dashboard displaying your live cash, bank balance, Shadow Coins, level, active job, and passport.</p>
+        </div>
+        <div class="card">
+          <div class="f-icon cyan">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+          </div>
+          <h3>ShadowPad OS 1</h3>
+          <p>Clean in-game tablet with 18 fast apps covering Phone, Bank, Services, Jobs, Property, Quests, Faction, OCG, GPS, and Store.</p>
+        </div>
+        <div class="card">
+          <div class="f-icon gold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></svg>
+          </div>
+          <h3>Supercars &amp; Street RP</h3>
+          <p>Drive custom hypercars with neon accents, Green Zone protection, quick GPS routing, and instant vehicle controls.</p>
+        </div>
+        <div class="card">
+          <div class="f-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3>Cash, Bank &amp; Shadow Coins</h3>
+          <p>Unified Player Hub tracks cash, bank balance, Shadow Coins (SC), player level, active jobs like Miner, and daily rewards.</p>
+        </div>
+        <div class="card">
+          <div class="f-icon gold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+          </div>
+          <h3>New Year 2027 Sky Show</h3>
+          <p>Interactive patakhe fireworks with glowing 2027 sky sparks, live countdown, and optional Web Audio crackle &amp; boom effects.</p>
+        </div>
+        <div class="card">
+          <div class="f-icon cyan">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <h3>Smooth Mobile Performance</h3>
+          <p>Lightweight interface and fast-loading systems tuned for clean, responsive everyday Android gameplay.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="gallery" style="padding-top: 18px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Real Game Captures</div>
+          <h2 class="sec-title">Inside Shadowplay RP</h2>
+        </div>
+        <div class="filters" role="tablist" aria-label="Filter gallery">
+          <button class="pill active" data-filter="all" type="button">All</button>
+          <button class="pill" data-filter="city" type="button">City</button>
+          <button class="pill" data-filter="ui" type="button">UI Systems</button>
+        </div>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+  </section>
+
+  <!-- News & Announcements (Editable from Admin Panel) -->
+  <section id="news" style="padding-top: 18px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Community Feed</div>
+          <h2 class="sec-title">Latest News &amp; Updates</h2>
+        </div>
+      </div>
+      <div class="grid-3" id="newsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ShadowPad Interactive Preview -->
+  <section id="shadowpad" style="padding-top: 18px;">
+    <div class="container">
+      <div class="pad-layout">
+        <div class="pad-frame">
+          <img src="images/shadowpad_os.jpg" alt="ShadowPad OS 1 tablet interface" loading="lazy" />
+        </div>
+        <div>
+          <div class="sec-tag">In-Game Operating System</div>
+          <h2 class="sec-title">ShadowPad OS 1</h2>
+          <p class="sec-desc">Tap any app below to see what is built right into the player tablet on Server 1.</p>
+          <div class="pad-apps" id="padApps"></div>
+          <div class="app-detail" id="appDetail">
+            <strong id="appTitle">Phone</strong>
+            <p id="appDesc">Instant in-game communication with players across the city.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Official Player Hub Showcase -->
+  <section style="padding-top: 8px;">
+    <div class="container">
+      <div class="showcase-band">
+        <div>
+          <div class="sec-tag">Seamless In-Game Control</div>
+          <h2 class="sec-title">Shadowplay Player Hub</h2>
+          <p class="sec-desc">Everything a player needs in one fast, clean dashboard built specifically for mobile screens.</p>
+          <ul class="showcase-list">
+            <li>Live Cash, Bank balance, and Shadow Coins (SC)</li>
+            <li>Instant access to Level, active Job, and Passport</li>
+            <li>One-tap Daily Rewards and city Services</li>
+            <li>Optimized layout for phones and tablets</li>
+          </ul>
+        </div>
+        <div class="showcase-media">
+          <img src="images/player_hub.jpg" alt="Shadowplay RP official Player Hub dashboard" loading="lazy" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- New Year 2027 Event Hub -->
+  <section id="newyear" style="padding-top: 18px;">
+    <div class="container">
+      <div class="ny-banner">
+        <div class="ny-top">
+          <div>
+            <div class="sec-tag" style="color: var(--gold);">Limited-Time Celebration</div>
+            <h2 class="sec-title">New Year 2027 Event Hub</h2>
+            <p class="sec-desc">Ring in 2027 with live sky patakhe right here on the website and celebrate together on Server 1.</p>
+          </div>
+          <button class="btn btn-gold" id="finaleBtn2" type="button">🎆 Launch Sky Patakhe</button>
+        </div>
+        <div class="ny-cards">
+          <div class="ny-card">
+            <h4>✨ 2027 Sky Fireworks</h4>
+            <p>Golden &amp; neon-green patakhe burst across the skyline with a glowing 2027 display visible from the hero sky.</p>
+          </div>
+          <div class="ny-card">
+            <h4>🎁 Midnight Celebration</h4>
+            <p>Live countdown automatically flips to New Year 2027 mode at midnight on January 1, 2027.</p>
+          </div>
+          <div class="ny-card">
+            <h4>🏎️ City Meetups</h4>
+            <p>Bring your best car to Server 1 to celebrate New Year 2027 with the community.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RP World / Details -->
+  <section id="world" style="padding-top: 18px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Roleplay Details</div>
+          <h2 class="sec-title">World, Factions &amp; Map</h2>
+          <p class="sec-desc">Official faction roster and map details are updated directly by the Shadowplay RP leadership team.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="status-pill">● Live Now</span>
+          <h3>Server 1 Identity</h3>
+          <p id="worldServerText"><strong>Shadowplay RP</strong> — Android mobile roleplay featuring ShadowPad OS 1, Player Hub, Jobs (including Miner), Daily Rewards, and Quests.</p>
+        </div>
+        <div class="card">
+          <span class="status-pill" id="factionsBadge">Updating Soon</span>
+          <h3>Official Factions &amp; OCG</h3>
+          <div id="factionsContent"><p>Faction names, leadership rosters, and application rules will be added right here soon.</p></div>
+        </div>
+        <div class="card">
+          <span class="status-pill" id="mapBadge">Updating Soon</span>
+          <h3>Official Map &amp; Districts</h3>
+          <div id="mapContent"><p>The official map name, districts, Green Zones, and key RP locations will be published here soon.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Team & Leadership -->
+  <section id="team" style="padding-top: 18px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Official Leadership</div>
+          <h2 class="sec-title">Shadowplay RP Team</h2>
+        </div>
+      </div>
+
+      <div class="founder-hero">
+        <div class="founder-id">
+          <div class="avatar">HK</div>
+          <div>
+            <div class="founder-role">Main Founder</div>
+            <div class="founder-name">Hassan Shayan Kabeer</div>
+          </div>
+        </div>
+        <span class="badge">Main Founder</span>
+      </div>
+
+      <div class="team-group">
+        <div class="team-group-title">Dep. Founder / Assistant Senior Curator</div>
+        <div class="team-grid">
+          <div class="member"><div class="avatar sm">JL</div><div><div class="member-name">Dep.Founder | Jhon logan</div><div class="member-handle">jhonlogan0_0. &middot; jhonlogan008</div></div></div>
+          <div class="member"><div class="avatar sm">IN</div><div><div class="member-name">Dep.Ownz | Its_Nemos</div><div class="member-handle">its_nemos</div></div></div>
+          <div class="member"><div class="avatar sm">AT</div><div><div class="member-name">Atharv</div><div class="member-handle">korey_eaker</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-group">
+        <div class="team-group-title">Lead Developer</div>
+        <div class="team-grid">
+          <div class="member"><div class="avatar sm">LD</div><div><div class="member-name">LEAD DEVLOPER | Great</div><div class="member-handle">great_hac001</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-group">
+        <div class="team-group-title">Development Management</div>
+        <div class="team-grid">
+          <div class="member"><div class="avatar sm">RE</div><div><div class="member-name">DM | Ravi_Escobar</div><div class="member-handle">ravi_bhai123</div></div></div>
+          <div class="member"><div class="avatar sm">BF</div><div><div class="member-name">PM | Benedict_Fizan</div><div class="member-handle">zoro_lives</div></div></div>
+          <div class="member"><div class="avatar sm">RF</div><div><div class="member-name">DPM | Rebel_Frost</div><div class="member-handle">lord_nexels</div></div></div>
+          <div class="member"><div class="avatar sm">AT</div><div><div class="member-name">Atharv</div><div class="member-handle">korey_eaker</div></div></div>
+          <div class="member"><div class="avatar sm">MY</div><div><div class="member-name">Myra</div><div class="member-handle">devloper.com</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-group">
+        <div class="team-group-title">Project Manager</div>
+        <div class="team-grid">
+          <div class="member"><div class="avatar sm">AP</div><div><div class="member-name">PM | Adonis_poertner</div><div class="member-handle">adonis0855</div></div></div>
+          <div class="member"><div class="avatar sm">KM</div><div><div class="member-name">PM | Kevin_Mccalite</div><div class="member-handle">kevin_mccalite_</div></div></div>
+          <div class="member"><div class="avatar sm">BF</div><div><div class="member-name">PM | Benedict_Fizan</div><div class="member-handle">zoro_lives</div></div></div>
+          <div class="member"><div class="avatar sm">PR</div><div><div class="member-name">Pm | pranav</div><div class="member-handle">it_me_pranav</div></div></div>
+          <div class="member"><div class="avatar sm">AS</div><div><div class="member-name">PM | Amit_Smartyy</div><div class="member-handle">amitsmartyy</div></div></div>
+          <div class="member"><div class="avatar sm">RB</div><div><div class="member-name">Robin</div><div class="member-handle">her.gullam</div></div></div>
+        </div>
+      </div>
+
+      <div class="team-group">
+        <div class="team-group-title">Deputy Project Manager</div>
+        <div class="team-grid">
+          <div class="member"><div class="avatar sm">RJ</div><div><div class="member-name">Rajveer</div><div class="member-handle">phantomxff._31456</div></div></div>
+          <div class="member"><div class="avatar sm">MY</div><div><div class="member-name">Myra</div><div class="member-handle">devloper.com</div></div></div>
+          <div class="member"><div class="avatar sm">RF</div><div><div class="member-name">DPM | Rebel_Frost</div><div class="member-handle">lord_nexels</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to Play -->
+  <section id="play" style="padding-top: 18px;">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">Quick Start</div>
+          <h2 class="sec-title">Join Shadowplay RP in 3 Steps</h2>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Install the Launcher</h3>
+          <p>Install the official Shadowplay RP Android launcher APK shared in our community channel.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Set Your RP Name</h3>
+          <p>Enter your character name in <span class="mono">First_Last</span> format and select <strong>Shadowplay RP (Server 1)</strong>.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Tap Play &amp; Connect</h3>
+          <p>Tap the green <strong>PLAY</strong> button on the launcher to enter the city immediately.</p>
+        </div>
+      </div>
+      <div class="cta-row" id="socialLinksRow" style="margin-top: 28px;">
+        <button class="btn btn-primary" id="finaleBtn3" type="button">🎆 Celebrate 2027 in the Sky</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="foot-inner">
+      <div><strong style="color: var(--text);">Shadowplay RP</strong> &middot; Main Founder: Hassan Shayan Kabeer</div>
+      <div class="foot-right">
+        <span>Official Mobile Roleplay &middot; &copy; 2026&ndash;2027</span>
+        <button class="staff-trigger" id="openAdminBtn" type="button">⚙ Staff Panel</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lb-box">
+      <img id="lbImg" src="" alt="" />
+      <div class="lb-foot">
+        <div>
+          <strong id="lbTitle" style="display:block;"></strong>
+          <span id="lbSub" style="font-size:0.82rem; color: var(--muted);"></span>
+        </div>
+        <button class="icon-btn" id="lbClose" type="button">✕ Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Founder & Staff Admin Panel Modal -->
+  <div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-label="Shadowplay RP Admin Panel">
+    <div class="admin-box">
+      <div class="admin-head">
+        <h3>⚙ Shadowplay RP <span style="color: var(--green);" id="adminRoleBadge">Staff Panel</span></h3>
+        <button class="icon-btn" id="closeAdminBtn" type="button">✕ Close</button>
+      </div>
+      <div class="admin-body">
+        <!-- Auth Screen -->
+        <div id="adminAuthView" class="auth-card">
+          <div class="auth-msg" id="authMsg"></div>
+          <div class="field">
+            <label for="authEmail">Admin Gmail</label>
+            <input type="email" id="authEmail" placeholder="Enter your authorized Gmail" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="authPass" id="authPassLabel">Password</label>
+            <input type="password" id="authPass" placeholder="Enter password" autocomplete="current-password" />
+          </div>
+          <div class="field" id="authConfirmWrap" style="display:none;">
+            <label for="authConfirm">Confirm New Password</label>
+            <input type="password" id="authConfirm" placeholder="Re-enter your new password" autocomplete="new-password" />
+          </div>
+          <div class="cta-row" style="justify-content:flex-start;">
+            <button class="btn btn-primary btn-sm" id="authSubmitBtn" type="button">Continue</button>
+            <button class="btn btn-glass btn-sm" id="authResetStepBtn" type="button" style="display:none;">Switch Email</button>
+          </div>
+          <p style="font-size:0.78rem; color: var(--muted); margin-top:14px;">First time logging in? Enter your authorized Gmail to create your password right here. Only the Founder can add new admin Gmail accounts.</p>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="adminDashView" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <div style="font-size:0.86rem; color: var(--muted);">Signed in as <strong style="color: var(--text);" id="signedInEmail"></strong></div>
+            <button class="btn btn-glass btn-sm" id="logoutBtn" type="button">Log Out</button>
+          </div>
+
+          <div class="admin-tabs">
+            <button class="tab-btn active" data-tab="tabNews" type="button">News</button>
+            <button class="tab-btn" data-tab="tabLinks" type="button">Game Links</button>
+            <button class="tab-btn" data-tab="tabImages" type="button">Images</button>
+            <button class="tab-btn" data-tab="tabDetails" type="button">RP Details</button>
+            <button class="tab-btn" data-tab="tabAdmins" id="tabAdminsBtn" type="button" style="display:none;">Admins (Founder)</button>
+          </div>
+
+          <!-- News Tab -->
+          <div class="tab-pane active" id="tabNews">
+            <div class="grid-2">
+              <div class="field"><label for="newsTitle">Headline</label><input id="newsTitle" placeholder="e.g. New Year 2027 Update Live" /></div>
+              <div class="field"><label for="newsTag">Tag</label><select id="newsTag"><option>Update</option><option>Event</option><option>Announcement</option><option>Hotfix</option></select></div>
+            </div>
+            <div class="field"><label for="newsBody">News Text</label><textarea id="newsBody" placeholder="Write the announcement details..."></textarea></div>
+            <button class="btn btn-primary btn-sm" id="addNewsBtn" type="button">+ Post News</button>
+            <div id="adminNewsList" style="margin-top:18px;"></div>
+          </div>
+
+          <!-- Links Tab -->
+          <div class="tab-pane" id="tabLinks">
+            <div class="field"><label for="lnkApk">Launcher / Game Download Link (APK)</label><input id="lnkApk" placeholder="https://..." /></div>
+            <div class="field"><label for="lnkDiscord">Discord Invite Link</label><input id="lnkDiscord" placeholder="https://discord.gg/..." /></div>
+            <div class="field"><label for="lnkYoutube">YouTube Link</label><input id="lnkYoutube" placeholder="https://youtube.com/..." /></div>
+            <div class="field"><label for="lnkTelegram">Telegram Link</label><input id="lnkTelegram" placeholder="https://t.me/..." /></div>
+            <div class="field"><label for="lnkInstagram">Instagram Link</label><input id="lnkInstagram" placeholder="https://instagram.com/..." /></div>
+            <button class="btn btn-primary btn-sm" id="saveLinksBtn" type="button">Save Game Links</button>
+          </div>
+
+          <!-- Images Tab -->
+          <div class="tab-pane" id="tabImages">
+            <div class="grid-2">
+              <div class="field"><label for="imgTitle">Image Title</label><input id="imgTitle" placeholder="e.g. New Supercar Drop" /></div>
+              <div class="field"><label for="imgCat">Category</label><select id="imgCat"><option value="city">City &amp; Gameplay</option><option value="ui">UI Systems</option></select></div>
+            </div>
+            <div class="field"><label for="imgSub">Caption</label><input id="imgSub" placeholder="Short description..." /></div>
+            <div class="grid-2">
+              <div class="field"><label for="imgFile">Upload Image File</label><input id="imgFile" type="file" accept="image/*" /></div>
+              <div class="field"><label for="imgUrl">Or Paste Image URL</label><input id="imgUrl" placeholder="https://..." /></div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="addImgBtn" type="button">+ Add to Gallery</button>
+            <div id="adminImgList" style="margin-top:18px;"></div>
+          </div>
+
+          <!-- Details Tab -->
+          <div class="tab-pane" id="tabDetails">
+            <div class="field"><label for="detStatus">Hero Live Badge</label><input id="detStatus" /></div>
+            <div class="field"><label for="detSub">Hero Subtitle</label><textarea id="detSub"></textarea></div>
+            <div class="field"><label for="detServer">Server 1 Identity Description</label><textarea id="detServer"></textarea></div>
+            <div class="field"><label for="detMap">Official Map Name &amp; Districts</label><textarea id="detMap" placeholder="Enter your official map name and districts..."></textarea></div>
+            <div class="field"><label for="detFactions">Official Factions (one per line)</label><textarea id="detFactions" placeholder="Leave blank for Updating Soon, or add one faction name per line"></textarea></div>
+            <button class="btn btn-primary btn-sm" id="saveDetailsBtn" type="button">Save RP Details</button>
+          </div>
+
+          <!-- Admins Tab (Founder Only) -->
+          <div class="tab-pane" id="tabAdmins">
+            <div class="grid-2">
+              <div class="field"><label for="newAdminEmail">New Admin Gmail</label><input id="newAdminEmail" type="email" placeholder="admin@gmail.com" /></div>
+              <div class="field"><label for="newAdminRole">Role Label</label><select id="newAdminRole"><option>Admin</option><option>Manager</option><option>News Editor</option></select></div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="addAdminBtn" type="button">+ Authorize Admin Gmail</button>
+            <div id="adminUsersList" style="margin-top:18px;"></div>
+
+            <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--border);">
+              <strong style="display:block; margin-bottom:10px; font-size:0.9rem;">Change Your Password</strong>
+              <div class="grid-2">
+                <div class="field"><label for="chgPass1">New Password</label><input id="chgPass1" type="password" placeholder="Min 6 characters" /></div>
+                <div class="field"><label for="chgPass2">Confirm Password</label><input id="chgPass2" type="password" placeholder="Repeat password" /></div>
+              </div>
+              <button class="btn btn-glass btn-sm" id="chgPassBtn" type="button">Update My Password</button>
+            </div>
+          </div>
+
+          <div class="publish-bar">
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-gold btn-sm" id="exportDataBtn" type="button">⬇ Export Site Data</button>
+              <label class="btn btn-glass btn-sm" style="margin:0; cursor:pointer;">
+                ⬆ Import Site Data
+                <input type="file" id="importDataInput" accept=".json" style="display:none;" />
+              </label>
+            </div>
+            <button class="btn btn-danger btn-sm" id="resetDataBtn" type="button">Reset Defaults</button>
+          </div>
+          <p style="font-size:0.75rem; color: var(--muted); margin-top:10px;">Changes apply immediately on this device. To share edits with all players online, click <strong>Export Site Data</strong> and replace <span class="mono">site_data.json</span> in your website folder.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">Saved!</div>
+
+  <script>
+    /* ============================================================
+       Founder & Dynamic Site CMS (No plaintext passwords stored)
+    ============================================================ */
+    const FOUNDER_EMAIL = "shayaankabeer88@gmail.com";
+    const STORE_KEY = "sp_rp_site_data_v2";
+    const AUTH_KEY = "sp_rp_admin_auth_v2";
+    const SESSION_KEY = "sp_rp_admin_session_v2";
+
+    const DEFAULT_IMAGES = [
+      { id: "hero_city", cat: "city", wide: true, src: "images/hero_city.jpg", title: "Shadowplay City Launcher", sub: "Server 1 entry & neon skyline", badge: "City", badgeCls: "" },
+      { id: "shadowpad_os", cat: "ui", wide: false, src: "images/shadowpad_os.jpg", title: "ShadowPad OS 1", sub: "In-game tablet interface with 18 live RP apps", badge: "UI", badgeCls: "cyan" },
+      { id: "player_hub", cat: "ui", wide: false, src: "images/player_hub.jpg", title: "Player Hub UI", sub: "Cash, Bank, Shadow Coins (SC), Level, Job, Daily Reward & Passport", badge: "UI", badgeCls: "cyan" }
+    ];
+
+    const DEFAULT_DATA = {
+      status: "Server 1 Live · New Year 2027 Edition",
+      heroSub: "ShadowPad OS 1 tablet, supercars, and mobile roleplay built for smooth everyday play.",
+      serverText: "Shadowplay RP — Android mobile roleplay featuring ShadowPad OS 1, Player Hub, Jobs (including Miner), Daily Rewards, and Quests.",
+      mapText: "",
+      factions: [],
+      links: { apk: "", discord: "", youtube: "", telegram: "", instagram: "" },
+      news: [
+        { id: "n1", title: "New Year 2027 Celebration Live", tag: "Event", date: "Dec 31, 2026", body: "Tap the night sky to launch 2027 patakhe fireworks and celebrate New Year 2027 with the Shadowplay RP community." },
+        { id: "n2", title: "ShadowPad OS 1 & Player Hub", tag: "Update", date: "Dec 2026", body: "Manage Phone, Bank, Services, Jobs, Property, Quests, Daily Rewards, and GPS from your in-game tablet." },
+        { id: "n3", title: "Server 1 Live for Mobile RP", tag: "Announcement", date: "Dec 2026", body: "Jump in with your RP character, drive custom supercars, complete quests, and explore the city with friends." }
+      ],
+      gallery: DEFAULT_IMAGES
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+        return true;
+      } catch {
+        showToast("Storage full — use smaller images or URL");
+        return false;
+      }
+    }
+
+    let siteData = loadJSON(STORE_KEY, DEFAULT_DATA);
+    if (!siteData.gallery || !siteData.gallery.length) siteData.gallery = JSON.parse(JSON.stringify(DEFAULT_IMAGES));
+    if (!siteData.links) siteData.links = { apk: "", discord: "", youtube: "", telegram: "", instagram: "" };
+    if (!siteData.news) siteData.news = [];
+    if (!siteData.factions) siteData.factions = [];
+
+    let authStore = loadJSON(AUTH_KEY, {
+      admins: [{ email: FOUNDER_EMAIL, role: "Founder", passHash: "" }]
+    });
+    if (!authStore.admins || !authStore.admins.some(a => a.email.toLowerCase() === FOUNDER_EMAIL)) {
+      authStore.admins = [{ email: FOUNDER_EMAIL, role: "Founder", passHash: "" }, ...(authStore.admins || [])];
+    }
+
+    /* Toast */
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function esc(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    /* SHA-256 Hash Helper (with offline fallback) */
+    async function hashPass(text) {
+      const salt = "sp-rp-2027:" + text;
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      let h = 2166136261;
+      for (let i = 0; i < salt.length; i++) {
+        h ^= salt.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "fb_" + (h >>> 0).toString(16);
+    }
+
+    /* Render Dynamic Site Sections */
+    let activeFilter = "all";
+    function renderSite() {
+      document.getElementById("heroStatus").textContent = siteData.status || DEFAULT_DATA.status;
+      document.getElementById("heroSub").textContent = siteData.heroSub || DEFAULT_DATA.heroSub;
+      document.getElementById("stripStatus").textContent = "● " + (siteData.status || "Server 1 Live").split("·")[0].trim();
+      document.getElementById("worldServerText").innerHTML = esc(siteData.serverText || DEFAULT_DATA.serverText);
+
+      // Hero background follows first city image if present
+      const cityShot = siteData.gallery.find(g => g.cat === "city") || siteData.gallery[0];
+      if (cityShot) document.getElementById("heroBg").style.backgroundImage = `url("${cityShot.src}")`;
+
+      // Factions
+      const fBadge = document.getElementById("factionsBadge");
+      const fBox = document.getElementById("factionsContent");
+      if (siteData.factions && siteData.factions.length) {
+        fBadge.textContent = "● " + siteData.factions.length + " Factions";
+        fBox.innerHTML = `<ul class="faction-list">${siteData.factions.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`;
+      } else {
+        fBadge.textContent = "Updating Soon";
+        fBox.innerHTML = `<p>Faction names, leadership rosters, and application rules will be added right here soon.</p>`;
+      }
+
+      // Map
+      const mBadge = document.getElementById("mapBadge");
+      const mBox = document.getElementById("mapContent");
+      if (siteData.mapText && siteData.mapText.trim()) {
+        mBadge.textContent = "● Official Map";
+        mBox.innerHTML = `<p>${esc(siteData.mapText)}</p>`;
+      } else {
+        mBadge.textContent = "Updating Soon";
+        mBox.innerHTML = `<p>The official map name, districts, Green Zones, and key RP locations will be published here soon.</p>`;
+      }
+
+      // Links
+      const L = siteData.links || {};
+      const heroPlay = document.getElementById("heroPlayBtn");
+      if (L.apk) {
+        heroPlay.href = L.apk;
+        heroPlay.target = "_blank";
+        heroPlay.rel = "noopener";
+        heroPlay.textContent = "⬇ Download Launcher";
+      } else {
+        heroPlay.href = "#play";
+        heroPlay.removeAttribute("target");
+        heroPlay.textContent = "▶ Play Shadowplay RP";
+      }
+      const heroDiscord = document.getElementById("heroDiscordBtn");
+      if (L.discord) {
+        heroDiscord.href = L.discord;
+        heroDiscord.style.display = "inline-flex";
+      } else {
+        heroDiscord.style.display = "none";
+      }
+
+      const socialRow = document.getElementById("socialLinksRow");
+      socialRow.innerHTML = "";
+      if (L.apk) socialRow.insertAdjacentHTML("beforeend", `<a class="btn btn-primary" href="${esc(L.apk)}" target="_blank" rel="noopener">⬇ Download Launcher APK</a>`);
+      if (L.discord) socialRow.insertAdjacentHTML("beforeend", `<a class="btn btn-glass" href="${esc(L.discord)}" target="_blank" rel="noopener">Discord Server</a>`);
+      if (L.youtube) socialRow.insertAdjacentHTML("beforeend", `<a class="btn btn-glass" href="${esc(L.youtube)}" target="_blank" rel="noopener">YouTube</a>`);
+      if (L.telegram) socialRow.insertAdjacentHTML("beforeend", `<a class="btn btn-glass" href="${esc(L.telegram)}" target="_blank" rel="noopener">Telegram</a>`);
+      if (L.instagram) socialRow.insertAdjacentHTML("beforeend", `<a class="btn btn-glass" href="${esc(L.instagram)}" target="_blank" rel="noopener">Instagram</a>`);
+      const finBtn = document.createElement("button");
+      finBtn.className = L.apk ? "btn btn-gold" : "btn btn-primary";
+      finBtn.type = "button";
+      finBtn.textContent = "🎆 Celebrate 2027 in the Sky";
+      finBtn.addEventListener("click", () => {
+        document.getElementById("top").scrollIntoView({ behavior: "smooth" });
+        setTimeout(launchFinale, 350);
+      });
+      socialRow.appendChild(finBtn);
+
+      // News
+      const newsGrid = document.getElementById("newsGrid");
+      if (!siteData.news.length) {
+        newsGrid.innerHTML = `<div class="card"><p>No announcements yet.</p></div>`;
+      } else {
+        newsGrid.innerHTML = siteData.news.map(n => `
+          <article class="card">
+            <div class="news-meta">
+              <span class="badge ${n.tag === 'Event' ? 'gold' : n.tag === 'Update' ? 'cyan' : ''}">${esc(n.tag || 'News')}</span>
+              <span>${esc(n.date || '')}</span>
+            </div>
+            <h3>${esc(n.title)}</h3>
+            <p>${esc(n.body)}</p>
+          </article>
+        `).join("");
+      }
+
+      // Gallery
+      const gGrid = document.getElementById("galleryGrid");
+      gGrid.innerHTML = "";
+      siteData.gallery.forEach(item => {
+        if (activeFilter !== "all" && item.cat !== activeFilter) return;
+        const art = document.createElement("article");
+        art.className = "shot" + (item.wide && activeFilter === "all" ? " wide" : "");
+        const bCls = item.cat === "ui" ? "cyan" : "";
+        const bLbl = item.cat === "ui" ? "UI" : "City";
+        art.innerHTML = `
+          <img src="${esc(item.src)}" alt="${esc(item.title)}" loading="lazy" />
+          <div class="shot-cap">
+            <div><strong>${esc(item.title)}</strong><span>${esc(item.sub)}</span></div>
+            <span class="badge ${bCls}">${bLbl}</span>
+          </div>`;
+        art.addEventListener("click", () => openLightbox(item));
+        gGrid.appendChild(art);
+      });
+    }
+
+    /* Gallery Filters */
+    document.querySelectorAll(".pill").forEach(p => {
+      p.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        activeFilter = p.dataset.filter;
+        renderSite();
+      });
+    });
+
+    /* Lightbox */
+    const lb = document.getElementById("lightbox");
+    function openLightbox(item) {
+      document.getElementById("lbImg").src = item.src;
+      document.getElementById("lbImg").alt = item.title;
+      document.getElementById("lbTitle").textContent = item.title;
+      document.getElementById("lbSub").textContent = item.sub;
+      lb.classList.add("open");
+    }
+    document.getElementById("lbClose").addEventListener("click", () => lb.classList.remove("open"));
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.classList.remove("open"); });
+
+    /* ShadowPad OS 1 Interactive App Directory */
+    const apps = [
+      ["Phone", "Instant in-game communication with players across the city."],
+      ["Bank", "Manage deposits, transfers, and balances synced with the Player Hub."],
+      ["Services", "Quick access to city services and player utilities."],
+      ["Jobs", "Browse and start server jobs including Miner and upcoming careers."],
+      ["Property", "Check owned properties and real estate status."],
+      ["Quests", "Track active missions and earn progression rewards."],
+      ["Daily", "Claim daily login bonuses directly from the tablet."],
+      ["Top", "View server leaderboards and top player rankings."],
+      ["Support", "Send help requests straight to Shadowplay RP staff."],
+      ["News", "Read server updates, events, and New Year 2027 announcements."],
+      ["Faction", "Official faction hub (names and rosters updating soon)."],
+      ["OCG", "Organized group management panel inside ShadowPad."],
+      ["Family", "Create or manage your in-game family circle."],
+      ["Inventory", "Open your items, gear, and active equipment."],
+      ["Passport", "Display your character identity, ID, and profile details."],
+      ["Licenses", "Check driving and roleplay licenses on demand."],
+      ["GPS", "Pin key city spots and navigate quickly."],
+      ["Store", "Browse Shadow Coins (SC) items, cosmetics, and perks."]
+    ];
+    const padAppsEl = document.getElementById("padApps");
+    apps.forEach(([name, desc], i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "app-chip" + (i === 0 ? " active" : "");
+      btn.textContent = name;
+      btn.addEventListener("click", () => {
+        padAppsEl.querySelectorAll(".app-chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("appTitle").textContent = name;
+        document.getElementById("appDesc").textContent = desc;
+      });
+      padAppsEl.appendChild(btn);
+    });
+
+    /* Admin Modal & Auth Logic */
+    const adminModal = document.getElementById("adminModal");
+    const authView = document.getElementById("adminAuthView");
+    const dashView = document.getElementById("adminDashView");
+    const authMsg = document.getElementById("authMsg");
+    const authEmail = document.getElementById("authEmail");
+    const authPass = document.getElementById("authPass");
+    const authConfirm = document.getElementById("authConfirm");
+    const authConfirmWrap = document.getElementById("authConfirmWrap");
+    const authPassLabel = document.getElementById("authPassLabel");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authResetStepBtn = document.getElementById("authResetStepBtn");
+
+    let pendingEmail = null;
+    let authMode = "email"; // "email" | "setup" | "login"
+
+    function setAuthMsg(cls, text) {
+      authMsg.className = "auth-msg " + (cls || "");
+      authMsg.textContent = text || "";
+      authMsg.style.display = text ? "block" : "none";
+    }
+    function getSession() {
+      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
+    }
+    function openAdmin() {
+      adminModal.classList.add("open");
+      const sess = getSession();
+      if (sess && authStore.admins.some(a => a.email.toLowerCase() === sess.email.toLowerCase())) {
+        showDashboard(sess.email);
+      } else {
+        showAuthReset();
+      }
+    }
+    function showAuthReset() {
+      authView.style.display = "block";
+      dashView.style.display = "none";
+      pendingEmail = null;
+      authMode = "email";
+      authEmail.disabled = false;
+      authPass.value = "";
+      authConfirm.value = "";
+      authConfirmWrap.style.display = "none";
+      authResetStepBtn.style.display = "none";
+      authPassLabel.textContent = "Password";
+      authSubmitBtn.textContent = "Continue";
+      document.getElementById("adminRoleBadge").textContent = "Staff Panel";
+      setAuthMsg("", "");
+    }
+    document.getElementById("openAdminBtn").addEventListener("click", openAdmin);
+    document.getElementById("closeAdminBtn").addEventListener("click", () => adminModal.classList.remove("open"));
+    adminModal.addEventListener("click", (e) => { if (e.target === adminModal) adminModal.classList.remove("open"); });
+    authResetStepBtn.addEventListener("click", showAuthReset);
+
+    authSubmitBtn.addEventListener("click", async () => {
+      const email = authEmail.value.trim().toLowerCase();
+      if (!email) { setAuthMsg("err", "Please enter your Gmail address."); return; }
+      const admin = authStore.admins.find(a => a.email.toLowerCase() === email);
+      if (!admin) {
+        setAuthMsg("err", "This Gmail is not authorized for the Staff Panel.");
+        return;
+      }
+
+      if (authMode === "email" && !admin.passHash) {
+        pendingEmail = email;
+        authMode = "setup";
+        authEmail.disabled = true;
+        authPassLabel.textContent = "Create Password (min 6 characters)";
+        authConfirmWrap.style.display = "block";
+        authResetStepBtn.style.display = "inline-flex";
+        authSubmitBtn.textContent = "Create Password & Sign In";
+        setAuthMsg("info", "Welcome, " + admin.role + "! Create your password for " + email + ".");
+        return;
+      }
+
+      const pass = authPass.value;
+      if (authMode === "setup") {
+        if (pass.length < 6) { setAuthMsg("err", "Password must be at least 6 characters."); return; }
+        if (pass !== authConfirm.value) { setAuthMsg("err", "Passwords do not match."); return; }
+        admin.passHash = await hashPass(pass);
+        saveJSON(AUTH_KEY, authStore);
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: admin.email }));
+        showToast("Password created! Signed in.");
+        showDashboard(admin.email);
+        return;
+      }
+
+      if (!pass) { setAuthMsg("err", "Enter your password."); return; }
+      const h = await hashPass(pass);
+      if (h !== admin.passHash) { setAuthMsg("err", "Incorrect password."); return; }
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email: admin.email }));
+      showDashboard(admin.email);
+    });
+
+    function showDashboard(email) {
+      const admin = authStore.admins.find(a => a.email.toLowerCase() === email.toLowerCase());
+      const isFounder = admin && admin.email.toLowerCase() === FOUNDER_EMAIL;
+      authView.style.display = "none";
+      dashView.style.display = "block";
+      document.getElementById("signedInEmail").textContent = `${admin.email} (${admin.role})`;
+      document.getElementById("adminRoleBadge").textContent = isFounder ? "Founder Control" : admin.role;
+      document.getElementById("tabAdminsBtn").style.display = isFounder ? "inline-block" : "none";
+      refreshAdminLists();
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      showAuthReset();
+      showToast("Logged out");
+    });
+
+    /* Tabs */
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function refreshAdminLists() {
+      // News
+      const nl = document.getElementById("adminNewsList");
+      nl.innerHTML = siteData.news.map((n, i) => `
+        <div class="row-item">
+          <div><strong>${esc(n.title)}</strong><span>${esc(n.tag)} · ${esc(n.date)}</span></div>
+          <button class="btn btn-danger btn-sm" type="button" data-del-news="${i}">Delete</button>
+        </div>`).join("") || `<p style="color:var(--muted); font-size:0.86rem;">No news posts yet.</p>`;
+      nl.querySelectorAll("[data-del-news]").forEach(b => b.addEventListener("click", () => {
+        siteData.news.splice(Number(b.dataset.delNews), 1);
+        saveJSON(STORE_KEY, siteData);
+        renderSite();
+        refreshAdminLists();
+        showToast("News removed");
+      }));
+
+      // Links
+      document.getElementById("lnkApk").value = siteData.links.apk || "";
+      document.getElementById("lnkDiscord").value = siteData.links.discord || "";
+      document.getElementById("lnkYoutube").value = siteData.links.youtube || "";
+      document.getElementById("lnkTelegram").value = siteData.links.telegram || "";
+      document.getElementById("lnkInstagram").value = siteData.links.instagram || "";
+
+      // Images
+      const il = document.getElementById("adminImgList");
+      il.innerHTML = siteData.gallery.map((g, i) => `
+        <div class="row-item">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <img class="thumb-mini" src="${esc(g.src)}" alt="" />
+            <div><strong>${esc(g.title)}</strong><span>${esc(g.cat.toUpperCase())} · ${esc(g.sub)}</span></div>
+          </div>
+          <button class="btn btn-danger btn-sm" type="button" data-del-img="${i}">Remove</button>
+        </div>`).join("");
+      il.querySelectorAll("[data-del-img]").forEach(b => b.addEventListener("click", () => {
+        siteData.gallery.splice(Number(b.dataset.delImg), 1);
+        saveJSON(STORE_KEY, siteData);
+        renderSite();
+        refreshAdminLists();
+        showToast("Image removed");
+      }));
+
+      // Details
+      document.getElementById("detStatus").value = siteData.status || "";
+      document.getElementById("detSub").value = siteData.heroSub || "";
+      document.getElementById("detServer").value = siteData.serverText || "";
+      document.getElementById("detMap").value = siteData.mapText || "";
+      document.getElementById("detFactions").value = (siteData.factions || []).join("\n");
+
+      // Admins
+      const al = document.getElementById("adminUsersList");
+      al.innerHTML = authStore.admins.map((a, i) => `
+        <div class="row-item">
+          <div><strong>${esc(a.email)}</strong><span>${esc(a.role)} · ${a.passHash ? "Password set" : "Awaiting first login"}</span></div>
+          ${a.email.toLowerCase() === FOUNDER_EMAIL ? `<span class="badge">Owner</span>` : `<button class="btn btn-danger btn-sm" type="button" data-del-adm="${i}">Remove</button>`}
+        </div>`).join("");
+      al.querySelectorAll("[data-del-adm]").forEach(b => b.addEventListener("click", () => {
+        authStore.admins.splice(Number(b.dataset.delAdm), 1);
+        saveJSON(AUTH_KEY, authStore);
+        refreshAdminLists();
+        showToast("Admin removed");
+      }));
+    }
+
+    /* Admin Actions */
+    document.getElementById("addNewsBtn").addEventListener("click", () => {
+      const title = document.getElementById("newsTitle").value.trim();
+      const body = document.getElementById("newsBody").value.trim();
+      const tag = document.getElementById("newsTag").value;
+      if (!title || !body) { showToast("Enter headline and news text"); return; }
+      const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      siteData.news.unshift({ id: "n_" + Date.now(), title, tag, date, body });
+      saveJSON(STORE_KEY, siteData);
+      document.getElementById("newsTitle").value = "";
+      document.getElementById("newsBody").value = "";
+      renderSite();
+      refreshAdminLists();
+      showToast("News posted!");
+    });
+
+    document.getElementById("saveLinksBtn").addEventListener("click", () => {
+      siteData.links = {
+        apk: document.getElementById("lnkApk").value.trim(),
+        discord: document.getElementById("lnkDiscord").value.trim(),
+        youtube: document.getElementById("lnkYoutube").value.trim(),
+        telegram: document.getElementById("lnkTelegram").value.trim(),
+        instagram: document.getElementById("lnkInstagram").value.trim()
+      };
+      saveJSON(STORE_KEY, siteData);
+      renderSite();
+      showToast("Game links updated!");
+    });
+
+    function compressFileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1100;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.8));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("addImgBtn").addEventListener("click", async () => {
+      const title = document.getElementById("imgTitle").value.trim();
+      const sub = document.getElementById("imgSub").value.trim() || "Shadowplay RP Capture";
+      const cat = document.getElementById("imgCat").value;
+      const url = document.getElementById("imgUrl").value.trim();
+      const file = document.getElementById("imgFile").files[0];
+      if (!title || (!url && !file)) { showToast("Add a title and upload a file or paste a URL"); return; }
+      let src = url;
+      if (file) {
+        try { src = await compressFileToDataUrl(file); } catch { showToast("Could not read image"); return; }
+      }
+      siteData.gallery.unshift({ id: "img_" + Date.now(), cat, wide: false, src, title, sub });
+      if (saveJSON(STORE_KEY, siteData)) {
+        document.getElementById("imgTitle").value = "";
+        document.getElementById("imgSub").value = "";
+        document.getElementById("imgUrl").value = "";
+        document.getElementById("imgFile").value = "";
+        renderSite();
+        refreshAdminLists();
+        showToast("Image added to gallery!");
+      }
+    });
+
+    document.getElementById("saveDetailsBtn").addEventListener("click", () => {
+      siteData.status = document.getElementById("detStatus").value.trim() || DEFAULT_DATA.status;
+      siteData.heroSub = document.getElementById("detSub").value.trim() || DEFAULT_DATA.heroSub;
+      siteData.serverText = document.getElementById("detServer").value.trim() || DEFAULT_DATA.serverText;
+      siteData.mapText = document.getElementById("detMap").value.trim();
+      siteData.factions = document.getElementById("detFactions").value.split("\n").map(s => s.trim()).filter(Boolean);
+      saveJSON(STORE_KEY, siteData);
+      renderSite();
+      showToast("RP details saved!");
+    });
+
+    document.getElementById("addAdminBtn").addEventListener("click", () => {
+      const email = document.getElementById("newAdminEmail").value.trim().toLowerCase();
+      const role = document.getElementById("newAdminRole").value;
+      if (!email || !email.includes("@")) { showToast("Enter a valid Gmail address"); return; }
+      if (authStore.admins.some(a => a.email.toLowerCase() === email)) { showToast("Gmail already authorized"); return; }
+      authStore.admins.push({ email, role, passHash: "" });
+      saveJSON(AUTH_KEY, authStore);
+      document.getElementById("newAdminEmail").value = "";
+      refreshAdminLists();
+      showToast("Admin Gmail authorized!");
+    });
+
+    document.getElementById("chgPassBtn").addEventListener("click", async () => {
+      const p1 = document.getElementById("chgPass1").value;
+      const p2 = document.getElementById("chgPass2").value;
+      if (p1.length < 6) { showToast("Min 6 characters"); return; }
+      if (p1 !== p2) { showToast("Passwords do not match"); return; }
+      const sess = getSession();
+      const admin = sess && authStore.admins.find(a => a.email.toLowerCase() === sess.email.toLowerCase());
+      if (!admin) return;
+      admin.passHash = await hashPass(p1);
+      saveJSON(AUTH_KEY, authStore);
+      document.getElementById("chgPass1").value = "";
+      document.getElementById("chgPass2").value = "";
+      showToast("Password updated!");
+    });
+
+    document.getElementById("exportDataBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(siteData, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "site_data.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported site_data.json");
+    });
+
+    document.getElementById("importDataInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          siteData = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), parsed);
+          saveJSON(STORE_KEY, siteData);
+          renderSite();
+          refreshAdminLists();
+          showToast("Imported site_data.json!");
+        } catch {
+          showToast("Invalid JSON file");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      siteData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      localStorage.removeItem(STORE_KEY);
+      renderSite();
+      refreshAdminLists();
+      showToast("Reset to default site content");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        lb.classList.remove("open");
+        adminModal.classList.remove("open");
+      }
+    });
+
+    /* Optionally load published site_data.json on HTTP hosts */
+    if (location.protocol.startsWith("http")) {
+      fetch("./site_data.json", { cache: "no-store" })
+        .then(r => r.ok ? r.json() : null)
+        .then(remote => {
+          if (remote && !localStorage.getItem(STORE_KEY)) {
+            siteData = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), remote);
+            renderSite();
+          }
+        })
+        .catch(() => {});
+    }
+
+    renderSite();
+
+    /* New Year 2027 Countdown (Auto-ends Jan 2, 2027 00:00) */
+    const targetTime = new Date("2027-01-01T00:00:00").getTime();
+    const endTime = new Date("2027-01-02T00:00:00").getTime();
+    let isNewYear = false;
+    let nyEnded = false;
+    function tickCountdown() {
+      const now = Date.now();
+      if (now >= endTime) {
+        nyEnded = true;
+        isNewYear = false;
+        document.getElementById("countdown").style.display = "none";
+        document.getElementById("cdCelebrate").style.display = "none";
+        const nySec = document.getElementById("newyear");
+        if (nySec) nySec.style.display = "none";
+        const fBtn = document.getElementById("finaleBtn");
+        if (fBtn) fBtn.style.display = "none";
+        const lBtn = document.getElementById("launchBtn");
+        if (lBtn) lBtn.style.display = "none";
+        const sBtn = document.getElementById("soundToggle");
+        if (sBtn) sBtn.style.display = "none";
+        const hHint = document.querySelector(".hero-hint");
+        if (hHint) hHint.style.display = "none";
+        const hStatus = document.getElementById("heroStatus");
+        if (hStatus && hStatus.textContent.includes("New Year 2027")) {
+          hStatus.textContent = "Server 1 Live";
+        }
+        return;
+      }
+      const diff = targetTime - now;
+      if (diff <= 0) {
+        isNewYear = true;
+        document.getElementById("countdown").style.display = "none";
+        document.getElementById("cdCelebrate").style.display = "inline-block";
+        return;
+      }
+      document.getElementById("cdDays").textContent = String(Math.floor(diff / 86400000)).padStart(2, "0");
+      document.getElementById("cdHours").textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, "0");
+      document.getElementById("cdMins").textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+      document.getElementById("cdSecs").textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+    }
+    tickCountdown();
+    setInterval(tickCountdown, 1000);
+
+    /* Optional Web Audio API Patakhe Sound */
+    let audioCtx = null;
+    let soundEnabled = false;
+    const soundBtn = document.getElementById("soundToggle");
+    const soundIcon = document.getElementById("soundIcon");
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled && !audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      soundBtn.classList.toggle("active", soundEnabled);
+      showToast(soundEnabled ? "Patakhe sound ON" : "Patakhe sound OFF");
+    });
+
+    function playBoom() {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const bufSize = Math.floor(audioCtx.sampleRate * 0.45);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2.4);
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.exponentialRampToValueAtTime(110, now + 0.42);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    /* Interactive 2027 Sky Fireworks Canvas */
+    const canvas = document.getElementById("skyCanvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0, dpr = 1;
+    let rockets = [], sparks = [], skyTextPts = [];
+    const palette = ["#39ff14", "#ffd54f", "#00d4ff", "#ff4d79", "#b388ff", "#ffffff"];
+
+    function build2027Points() {
+      skyTextPts = [];
+      const off = document.createElement("canvas");
+      const octx = off.getContext("2d");
+      const tw = Math.min(Math.max(Math.floor(W * 0.56), 220), 560);
+      const th = Math.floor(tw * 0.34);
+      off.width = tw;
+      off.height = th;
+      octx.fillStyle = "#fff";
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.font = `900 ${Math.floor(th * 0.82)}px ${getComputedStyle(document.body).fontFamily}`;
+      octx.fillText("2027", tw / 2, th / 2);
+      const img = octx.getImageData(0, 0, tw, th).data;
+      const step = W < 620 ? 5 : 6;
+      const ox = (W - tw) / 2;
+      const oy = Math.max(76, H * 0.095);
+      for (let y = 0; y < th; y += step) {
+        for (let x = 0; x < tw; x += step) {
+          if (img[(y * tw + x) * 4 + 3] > 140) {
+            skyTextPts.push({ x: ox + x, y: oy + y, phase: Math.random() * Math.PI * 2, gold: Math.random() < 0.72 });
+          }
+        }
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      build2027Points();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function explode(x, y, color, count = 48) {
+      playBoom();
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 1.4 + Math.random() * 4.4;
+        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, alpha: 1, decay: 0.012 + Math.random() * 0.018, size: 1.6 + Math.random() * 2.1, color: Math.random() < 0.2 ? "#ffffff" : color });
+      }
+    }
+    function launchRocket(tx, ty) {
+      const startX = tx !== undefined ? tx + (Math.random() - 0.5) * 80 : W * (0.12 + Math.random() * 0.76);
+      const targetY = ty !== undefined ? Math.min(ty, H * 0.62) : H * (0.12 + Math.random() * 0.34);
+      rockets.push({ x: startX, y: H * 0.88, vx: tx !== undefined ? (tx - startX) * 0.04 : (Math.random() - 0.5) * 1.4, vy: -(8.5 + Math.random() * 3.5), targetY, color: palette[Math.floor(Math.random() * palette.length)] });
+    }
+    function launchFinale() {
+      for (let i = 0; i < 7; i++) setTimeout(() => launchRocket(), i * 160);
+      showToast("✨ Launching 2027 Patakhe Finale!");
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      explode(e.clientX - rect.left, e.clientY - rect.top, palette[Math.floor(Math.random() * palette.length)], 56);
+    });
+    document.getElementById("launchBtn").addEventListener("click", () => {
+      document.getElementById("top").scrollIntoView({ behavior: "smooth" });
+      launchFinale();
+    });
+    document.getElementById("finaleBtn").addEventListener("click", launchFinale);
+    document.getElementById("finaleBtn2").addEventListener("click", () => {
+      document.getElementById("top").scrollIntoView({ behavior: "smooth" });
+      setTimeout(launchFinale, 350);
+    });
+
+    let lastAuto = 0;
+    function frame(ts) {
+      ctx.clearRect(0, 0, W, H);
+      if (nyEnded) { requestAnimationFrame(frame); return; }
+      const t = ts * 0.004;
+      for (let i = 0; i < skyTextPts.length; i++) {
+        const p = skyTextPts[i];
+        const flicker = 0.52 + 0.48 * Math.sin(t + p.phase);
+        ctx.globalAlpha = flicker * 0.92;
+        ctx.fillStyle = p.gold ? "#ffd54f" : "#39ff14";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.35 + flicker * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (ts - lastAuto > (isNewYear ? 550 : 1250)) { launchRocket(); lastAuto = ts; }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx; r.y += r.vy; r.vy += 0.09;
+        ctx.fillStyle = "#fff5cc";
+        ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        if (r.y <= r.targetY || r.vy >= -0.8) { explode(r.x, r.y, r.color, 44); rockets.splice(i, 1); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vy += 0.055; s.vx *= 0.985; s.alpha -= s.decay;
+        if (s.alpha <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = s.alpha; ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    setTimeout(() => { launchRocket(W * 0.25, H * 0.22); launchRocket(W * 0.75, H * 0.20); }, 400);
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }
+  </script>
+</body>
+</html>

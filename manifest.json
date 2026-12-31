@@ -1,0 +1,9 @@
+{
+  "name": "Shadowplay RP",
+  "short_name": "Shadowplay RP",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
+  "description": "Shadowplay RP official mobile roleplay site \u2014 New Year 2027 edition."
+}
