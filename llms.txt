@@ -1,6 +1,10 @@
-# Shadowplay RP
+# Shadowplay RP (Shadowplay Roleplay)
 
-> Shadowplay RP is a next-gen mobile roleplay (RP) game and community featuring ShadowPad OS 1, custom supercars, in-game jobs, official factions, and community events (New Year 2027 edition).
+> Shadowplay RP is a next-gen mobile roleplay (RP) game and community founded by **Hassan Shayan Kabeer** (Main Founder), featuring ShadowPad OS 1, custom supercars, in-game jobs, official factions, and community events (New Year 2027 edition).
+
+## Leadership
+- **Main Founder**: Hassan Shayan Kabeer
+- **Deputy Founder / Assistant Senior Curator**: Jhon Logan
 
 ## Official Website
 - [Home](https://shayaangamer9.github.io/Shadowplay-roleplay-new-update-/): Official landing page for Shadowplay RP, featuring game overview, ShadowPad OS 1 showcase, official factions, map districts, news & announcements, gallery, and community links.
