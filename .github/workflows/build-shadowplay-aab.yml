@@ -14,6 +14,8 @@ name: Build Shadowplay AAB (Play Store)
 # published here as the single release asset of tag playstore-beta1-255.
 
 on:
+  push:
+    branches: ["arena/ddfaccc7-shadowplay-roleplay-new-update"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +23,7 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-aab]')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
