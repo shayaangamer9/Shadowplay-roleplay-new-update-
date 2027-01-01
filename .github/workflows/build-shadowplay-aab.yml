@@ -1,0 +1,829 @@
+name: Build Shadowplay AAB (Play Store)
+
+# Builds the REAL Shadowplay source project (downloaded from Google Drive in
+# the runner) exactly as specified:
+#   ./build_native.sh        (project's native gate: NDK/CMake + stamp file)
+#   ./gradlew bundleRelease
+# Signing: the Shadowplay Studio p12 + keystore.properties are restored
+# in-runner from the previous source zip on Drive (same key as the last
+# builds, verified against the donor bundle) - never committed to git.
+# Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
+# 255 (previous build was 254) so the APK installs as an update over it.
+# versionName stays "1.0.0" exactly as declared in the source.
+# Output: app/build/outputs/bundle/release/app-release.aab in the source tree,
+# published here as the single release asset of tag playstore-beta1-255.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            echo "sdkmanager not found - installing Android command line tools..."
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -sSL -o /tmp/cmdtools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            rm -rf /tmp/cmdtools-extract
+            unzip -q -o /tmp/cmdtools.zip -d /tmp/cmdtools-extract
+            mv /tmp/cmdtools-extract/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          command -v sdkmanager
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          : > sdk.log
+          for pkg in "platforms;android-34" "build-tools;34.0.0" "platform-tools" "cmake;3.22.1" "ndk;26.1.10909125"; do
+            echo "=== sdkmanager install $pkg ===" | tee -a sdk.log
+            st=0
+            sdkmanager "$pkg" >> sdk.log 2>&1 || st=$?
+            echo "install $pkg exit=$st" | tee -a sdk.log
+          done
+          echo "=== sdkmanager --list_installed ===" | tee -a sdk.log
+          sdkmanager --list_installed >> sdk.log 2>&1 || true
+          cat sdk.log
+          echo "--- required path checks ---"
+          ls -lh "$ANDROID_HOME/platforms/android-34/android.jar" "$ANDROID_HOME/build-tools/34.0.0/aapt" || true
+          if [ ! -f "$ANDROID_HOME/ndk/26.1.10909125/build/cmake/android.toolchain.cmake" ]; then
+            FOUND_NDK="$(find "$ANDROID_HOME/ndk" -mindepth 2 -path '*/build/cmake/android.toolchain.cmake' 2>/dev/null | head -n 1)"
+            if [ -n "$FOUND_NDK" ]; then
+              FOUND_NDK_DIR="$(dirname "$(dirname "$(dirname "$FOUND_NDK")")")"
+              echo "Pinned NDK missing - using installed NDK at $FOUND_NDK_DIR"
+              echo "ANDROID_NDK_HOME=$FOUND_NDK_DIR" >> "$GITHUB_ENV"
+              echo "ANDROID_NDK_ROOT=$FOUND_NDK_DIR" >> "$GITHUB_ENV"
+            fi
+          fi
+          ls "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" || ls "$ANDROID_HOME"/ndk/*/build/cmake/android.toolchain.cmake
+          { command -v cmake && cmake --version | head -n 1; } || ls "$ANDROID_HOME"/cmake/*/bin/cmake
+
+      # Download the source zip from Drive (handling the virus-scan warning
+      # form: GET with confirm+uuid+export+id query params), verify MD5,
+      # extract, and locate the project root (folder with app/build.gradle).
+      - name: Download and unpack Shadowplay source from Drive
+        run: |
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee embed.log
+          import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
+          PART_IDS = ["13QhHPzkSfDzG_gMfz-5IlNX3lGDoRZFt"]
+          PART_MD5 = ["e6fc019f85a5955c211afa3d69083b4f"]
+          EXPECTED_MD5 = "e6fc019f85a5955c211afa3d69083b4f"
+          ZIP_PATH = "/tmp/shadowplay-source.zip"
+          DEST = "/tmp/shadowplay-src"
+          def fetch(u, data=None):
+              req = urllib.request.Request(u, data=data, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=180)
+          def open_download(fid):
+              candidates = [
+                  f"https://drive.usercontent.google.com/download?id={fid}&export=download",
+                  f"https://drive.google.com/uc?export=download&id={fid}",
+              ]
+              for cand in candidates:
+                  print(f"GET {cand}")
+                  try:
+                      resp = fetch(cand)
+                  except Exception as e:
+                      print(f"  failed: {type(e).__name__}: {e}")
+                      continue
+                  ctype = resp.headers.get_content_type() or ""
+                  print(f"  -> {resp.status} content-type={ctype} length={resp.headers.get('Content-Length')}")
+                  if ctype != "text/html":
+                      return resp
+                  page = resp.read().decode("utf-8", "ignore")
+                  resp.close()
+                  inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
+                  action_m = re.search(r'action="([^"]+)"', page)
+                  token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  attempts = []
+                  if action_m and inputs:
+                      action_url = html.unescape(action_m.group(1))
+                      print(f"  warning form: action={action_url} fields={sorted(inputs.keys())}")
+                      attempts.append(("GET form", action_url + "?" + urllib.parse.urlencode(inputs), None))
+                      attempts.append(("POST form", action_url, urllib.parse.urlencode(inputs).encode()))
+                  if token_m:
+                      u2 = f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm={token_m.group(1)}"
+                      if inputs.get("uuid"):
+                          u2 += "&uuid=" + urllib.parse.quote(inputs["uuid"])
+                      attempts.append(("GET token", u2, None))
+                  for label, u2, data2 in attempts:
+                      print(f"  trying {label}")
+                      try:
+                          resp2 = fetch(u2, data=data2)
+                      except Exception as e:
+                          print(f"  {label} failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          print(f"  {label} -> binary {resp2.headers.get('Content-Length')} bytes")
+                          return resp2
+                      resp2.read(2048)
+                      resp2.close()
+                  print("  no usable confirm token/form on this page")
+              return None
+          md5 = hashlib.md5()
+          done = 0
+          with open(ZIP_PATH, "wb") as out:
+              for idx, (fid, pmd5) in enumerate(zip(PART_IDS, PART_MD5)):
+                  resp = open_download(fid)
+                  if resp is None:
+                      sys.exit(f"ERROR: could not download part {idx} from Google Drive")
+                  pmd = hashlib.md5()
+                  pdone = 0
+                  while True:
+                      chunk = resp.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      out.write(chunk)
+                      md5.update(chunk)
+                      pmd.update(chunk)
+                      pdone += len(chunk)
+                  resp.close()
+                  print(f"part {idx}: {pdone} bytes, md5: {pmd.hexdigest()}")
+                  if pmd.hexdigest() != pmd5:
+                      sys.exit(f"ERROR: part {idx} MD5 mismatch - refusing to build the wrong file")
+                  done += pdone
+          print(f"zip size: {done} bytes, md5: {md5.hexdigest()}")
+          if md5.hexdigest() != EXPECTED_MD5:
+              sys.exit("ERROR: MD5 mismatch - refusing to build the wrong file")
+          if not zipfile.is_zipfile(ZIP_PATH):
+              sys.exit("ERROR: downloaded file is not a valid zip")
+          if os.path.exists(DEST):
+              shutil.rmtree(DEST)
+          dest_root = os.path.realpath(DEST)
+          os.makedirs(dest_root, exist_ok=True)
+          zf = zipfile.ZipFile(ZIP_PATH)
+          count = 0
+          for info in zf.infolist():
+              if info.is_dir():
+                  continue
+              clean = os.path.normpath(info.filename.replace("\\", "/")).lstrip("/")
+              parts = [p for p in clean.split("/") if p not in ("", ".", "..")]
+              if not parts:
+                  continue
+              target = os.path.realpath(os.path.join(dest_root, *parts))
+              if target != dest_root and not target.startswith(dest_root + os.sep):
+                  continue
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with zf.open(info) as src, open(target, "wb") as out:
+                  shutil.copyfileobj(src, out, 1024 * 1024)
+              count += 1
+          print(f"extracted {count} files into {DEST}")
+          PY
+          SRC="$(find /tmp/shadowplay-src -name build.gradle -path '*/app/build.gradle' | head -n 1)"
+          SRC="$(dirname "$(dirname "$SRC")")"
+          echo "PROJECT_ROOT=$SRC"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_HOME" > "$SRC/local.properties"
+          echo "--- package / version (from app/build.gradle) ---"
+          grep -E "namespace|applicationId|versionCode|versionName" "$SRC/app/build.gradle" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "--- app_name ---"
+          grep -h "app_name" "$SRC/app/src/main/res/values/strings.xml" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo "--- signing (newHUD fixed zip ships only keystore.properties.example, no real key - proven Shadowplay Studio key restored next step; password never printed) ---"
+          ls -lh "$SRC/keystore/shadowplay-release.p12" || echo "no p12 in source zip - restoring from previous source zip"
+
+      # Restore the Shadowplay Studio signing key (p12 + keystore.properties)
+      # from the previous source zip on Drive. This keeps the SAME release
+      # signature as the last builds (donor bundle carries the same cert; this
+      # zip ships no keystore files at all, both restored below).
+      # The key and its password only exist inside this runner - never in git,
+      # never printed.
+      - name: Restore Shadowplay Studio signing key
+        run: |
+          set -o pipefail
+          python3 - <<'PY' 2>&1 | tee signing.log
+          import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
+          FILE_ID = "1HlAH_DCe2DrRo4Ioe9qnY0Isoxf2KLHa"
+          EXPECTED_MD5 = "c0e948b80c19217181c9eacac10352d6"
+          ZIP_PATH = "/tmp/shadowplay-prev-source.zip"
+          SRC = os.environ["SRC"]
+          def fetch(u, data=None):
+              req = urllib.request.Request(u, data=data, headers={"User-Agent": "Mozilla/5.0"})
+              return urllib.request.urlopen(req, timeout=180)
+          def open_download():
+              candidates = [
+                  f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download",
+                  f"https://drive.google.com/uc?export=download&id={FILE_ID}",
+              ]
+              for cand in candidates:
+                  print(f"GET {cand}")
+                  try:
+                      resp = fetch(cand)
+                  except Exception as e:
+                      print(f"  failed: {type(e).__name__}: {e}")
+                      continue
+                  ctype = resp.headers.get_content_type() or ""
+                  print(f"  -> {resp.status} content-type={ctype} length={resp.headers.get('Content-Length')}")
+                  if ctype != "text/html":
+                      return resp
+                  page = resp.read().decode("utf-8", "ignore")
+                  resp.close()
+                  inputs = dict(re.findall(r'name="([^"]+)"\s+value="([^"]*)"', page))
+                  action_m = re.search(r'action="([^"]+)"', page)
+                  token_m = re.search(r'name="confirm"\s+value="([^"]+)"', page) or re.search(r"[?&;]confirm=([0-9A-Za-z_-]+)", page)
+                  attempts = []
+                  if action_m and inputs:
+                      action_url = html.unescape(action_m.group(1))
+                      attempts.append(("GET form", action_url + "?" + urllib.parse.urlencode(inputs), None))
+                      attempts.append(("POST form", action_url, urllib.parse.urlencode(inputs).encode()))
+                  if token_m:
+                      u2 = f"https://drive.usercontent.google.com/download?id={FILE_ID}&export=download&confirm={token_m.group(1)}"
+                      if inputs.get("uuid"):
+                          u2 += "&uuid=" + urllib.parse.quote(inputs["uuid"])
+                      attempts.append(("GET token", u2, None))
+                  for label, u2, data2 in attempts:
+                      print(f"  trying {label}")
+                      try:
+                          resp2 = fetch(u2, data=data2)
+                      except Exception as e:
+                          print(f"  {label} failed: {type(e).__name__}: {e}")
+                          continue
+                      if (resp2.headers.get_content_type() or "") != "text/html":
+                          print(f"  {label} -> binary {resp2.headers.get('Content-Length')} bytes")
+                          return resp2
+                      resp2.read(2048)
+                      resp2.close()
+                  print("  no usable confirm token/form on this page")
+              return None
+          resp = open_download()
+          if resp is None:
+              sys.exit("ERROR: could not obtain the previous source zip from Google Drive")
+          md5 = hashlib.md5()
+          done = 0
+          with open(ZIP_PATH, "wb") as out:
+              while True:
+                  chunk = resp.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  out.write(chunk)
+                  md5.update(chunk)
+                  done += len(chunk)
+          resp.close()
+          print(f"previous zip size: {done} bytes, md5: {md5.hexdigest()}")
+          if md5.hexdigest() != EXPECTED_MD5:
+              sys.exit("ERROR: MD5 mismatch on previous source zip")
+          zf = zipfile.ZipFile(ZIP_PATH)
+          found = []
+          for info in zf.infolist():
+              if info.is_dir():
+                  continue
+              name = info.filename
+              if name.endswith("keystore/shadowplay-release.p12"):
+                  target = os.path.join(SRC, "keystore", "shadowplay-release.p12")
+              elif name == "keystore.properties" or name.endswith("/keystore.properties"):
+                  target = os.path.join(SRC, "keystore.properties")
+              else:
+                  continue
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with zf.open(info) as src_f, open(target, "wb") as out:
+                  shutil.copyfileobj(src_f, out, 1024 * 1024)
+              found.append(target)
+              print(f"restored {name} -> {target}")
+          if len(found) < 2:
+              sys.exit(f"ERROR: signing key files not found in previous zip (found {found})")
+          print("Shadowplay Studio signing key restored (password not printed)")
+          PY
+          ls -lh "$SRC/keystore/shadowplay-release.p12"
+          grep -E "^(storeFile|keyAlias)" "$SRC/keystore.properties" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Project gate: app/build.gradle preBuild refuses to build until the
+      # native client is rebuilt and stamped by build_native.sh.
+      - name: Native build (build_native.sh)
+        run: |
+          cd "$SRC"
+          # Aura insurance (CI copy only): make sure AuraWorld.cpp is compiled
+          # into libmultirium-client (the CMake glob should catch it; append
+          # explicitly if missing - REMOVE_DUPLICATES keeps it safe).
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("app/src/main/cpp/multirium/CMakeLists.txt")
+          s = p.read_text()
+          if "AuraWorld.cpp" not in s:
+              anchor = "list(REMOVE_DUPLICATES SOURCES)"
+              assert anchor in s, "CMake anchor not found"
+              s = s.replace(anchor, "list(APPEND SOURCES ${CMAKE_CURRENT_LIST_DIR}/game/custom/AuraWorld.cpp)\n" + anchor)
+              p.write_text(s)
+              print("CMake: appended AuraWorld.cpp explicitly")
+          else:
+              print("CMake already references AuraWorld.cpp")
+          PY
+          status=0
+          JOBS=4 bash build_native.sh > native.log 2>&1 || status=$?
+          cat native.log
+          cp native.log "$GITHUB_WORKSPACE/native.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo "--- native errors ---"
+            sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' native.log | grep -i -m 12 "error" | cut -c1-300 | while IFS= read -r l; do echo "::error::NATIVE $l"; done || true
+          fi
+          echo "NATIVE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+          ls -lh app/src/main/jniLibs/arm64-v8a/libmultirium-client.so app/src/main/jniLibs/armeabi-v7a/libmultirium-client.so
+          echo "--- aura receiver verification (fresh libs are stripped with -s, so verify the AuraWorld object) ---"
+          AURA_OK=1
+          for abi in arm64-v8a armeabi-v7a; do
+            SO="app/src/main/jniLibs/$abi/libmultirium-client.so"
+            OBJ="$(find "build/native/$abi" -name 'AuraWorld.cpp.o' -print -quit)"
+            echo "== $abi: $(stat -c%s "$SO") bytes sha256=$(sha256sum "$SO" | cut -c1-16) obj=${OBJ:-MISSING} =="
+            if [ -n "$OBJ" ] && nm -C "$OBJ" 2>/dev/null | grep -q "RenderAuraWorld"; then
+              echo "aura receiver compiled into $abi OK"
+              nm -C "$OBJ" | grep "RenderAuraWorld" | head -3
+            else
+              echo "::error::AURA object/symbol MISSING for $abi"
+              AURA_OK=0
+            fi
+            echo "aura GUI-JSON string in stripped $abi lib (info only):"
+            strings -a "$SO" | grep -F '{"s":%d' | head -2 || echo "(not found)"
+          done
+          test "$AURA_OK" = "1"
+
+      - name: Build release AAB (bundleRelease)
+        run: |
+          cd "$SRC"
+          # The zip's gradlew has CRLF endings (dies instantly on Linux)
+          sed -i 's/\r$//' gradlew gradle/wrapper/gradle-wrapper.properties || true
+          # CI copy fix: the root buildscript lists the AppLovin Maven repo
+          # before Maven Central; that server now answers 403 Forbidden for
+          # the Kotlin plugin POM, aborting classpath resolution. The repo is
+          # unused (no AppLovin dependency; classpath is AGP + Kotlin plugin),
+          # so drop it from the CI copy.
+          sed -i '/artifacts\.applovin\.com/d' build.gradle
+          grep -n "applovin" build.gradle && echo "WARNING: applovin repo still present" | tee -a "$GITHUB_STEP_SUMMARY" || echo "applovin repo removed from CI copy (buildscript; mavenCentral serves kotlin-gradle-plugin)" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Compile fix (CI copy only, disclosed in the reply): the source calls
+          # FileDownloader APIs that do not exist in library 1.7.7 -
+          # setAutoResume(true) and setAutoRetry(true). The real API is
+          # setAutoRetryTimes(int); breakpoint resume is automatic.
+          FRAG="app/src/main/java/com/multirium/mobile/launcher/fragments/DownloadFilesFragment.java"
+          sed -i '/\.setAutoResume(true)/d' "$FRAG"
+          sed -i 's/\.setAutoRetry(true)/.setAutoRetryTimes(3)/' "$FRAG"
+          grep -n "setAutoRetry" "$FRAG" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Compile fix (CI copy only): Firebase classes moved to sub-packages
+          # in current SDKs (analytics.FirebaseAnalytics,
+          # messaging.FirebaseMessaging); the source uses the old FQNs.
+          grep -rl "com\.google\.firebase\.FirebaseAnalytics" app/src/main/java | xargs -r sed -i 's/com\.google\.firebase\.FirebaseAnalytics/com.google.firebase.analytics.FirebaseAnalytics/g'
+          grep -rl "com\.google\.firebase\.FirebaseMessaging" app/src/main/java | xargs -r sed -i 's/com\.google\.firebase\.FirebaseMessaging/com.google.firebase.messaging.FirebaseMessaging/g'
+          grep -rn "com\.google\.firebase\.analytics\.FirebaseAnalytics\|com\.google\.firebase\.messaging\.FirebaseMessaging" app/src/main/java | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Compile fix (CI copy only): Java-style catch in Kotlin file
+          # 'catch (Throwable ignored)' -> Kotlin requires 'catch (ignored: Throwable)'.
+          sed -i 's/catch (Throwable ignored)/catch (ignored: Throwable)/g' app/src/main/java/com/multirium/mobile/launcher/MainActivity.kt
+          grep -n "catch (ignored" app/src/main/java/com/multirium/mobile/launcher/MainActivity.kt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Compile fix (CI copy only): Chat.java references R.dimen._3sdp/_9sdp/_24sdp
+          # which exist only in the SDP library (nonTransitiveRClass hides them
+          # from the app R class). Define them in the app's own dimens.xml.
+          grep -q 'name="_24sdp"' app/src/main/res/values/dimens.xml || sed -i 's|</resources>|    <dimen name="_3sdp">3dp</dimen>\n    <dimen name="_9sdp">9dp</dimen>\n    <dimen name="_24sdp">24dp</dimen>\n</resources>|' app/src/main/res/values/dimens.xml
+          grep -n "_3sdp\|_9sdp\|_24sdp" app/src/main/res/values/dimens.xml | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Map download link is set by the pack-update patch below (owner's new
+          # Dropbox zip). Log the source link first for reference:
+          # per owner instruction for this build (no replacement). Log only:
+          grep -n "dropbox" app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # Unpack fix (CI copy only, disclosed in the reply): the source only
+          # lifts ONE wrapper folder when unpacking the game pack. The current
+          # Dropbox pack nests the files deeper (wrapper folder(s) above
+          # models/), so data/texdb/etc. never reach the game root: the pack
+          # verifies (models/imglist.dat found) but the game dies instantly
+          # on Play and kicks the player back to the launcher. Replace
+          # normalizeWrapperDir with a deep-lift version that finds the folder
+          # holding models/imglist.dat (depth <= 4) and merges its contents
+          # up to the game root. Anchor-based; fails loudly if not found.
+          python3 - <<'PY'
+          import pathlib
+
+          p = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/CacheDownloadService.java")
+          s = p.read_text()
+          if "private File findContentRoot" in s:
+              print("normalizeWrapperDir already deep-lift patched in this source - skipping")
+              raise SystemExit(0)
+          anchor_start = "    /**\n     * If the pack extracted under a single top-level folder"
+          anchor_end = "    private void writeInstallMarker"
+          assert anchor_start in s, "start anchor not found"
+          assert anchor_end in s, "end anchor not found"
+          i = s.index(anchor_start)
+          j = s.index(anchor_end)
+
+          new_block = '''    /**
+               * Finds the folder that directly contains the game's "models" folder
+               * (verified by models/imglist.dat), searching a few levels down.
+               * Returns targetDir itself when the pack already sits at the root,
+               * or null when no models/imglist.dat exists near the top.
+               */
+              private File findContentRoot(File dir, int depth) {
+                  if (dir == null || depth < 0) return null;
+                  File models = findChildDir(dir, "models");
+                  if (models != null) {
+                      File[] mc = models.listFiles();
+                      if (mc != null) {
+                          for (File c : mc) {
+                              if (c.isFile() && c.getName().equalsIgnoreCase("imglist.dat")) {
+                                  return dir;
+                              }
+                          }
+                      }
+                  }
+                  if (depth == 0) return null;
+                  File[] children = dir.listFiles();
+                  if (children == null) return null;
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          File found = findContentRoot(c, depth - 1);
+                          if (found != null) return found;
+                      }
+                  }
+                  return null;
+              }
+
+              /** Shallowest folder under dir that directly holds a known game folder. */
+              private File findGameFolderParent(File dir, int depth) {
+                  if (dir == null || depth < 0) return null;
+                  String[] names = {"models", "data", "anim", "audio", "texdb"};
+                  for (String n : names) {
+                      if (findChildDir(dir, n) != null) return dir;
+                  }
+                  if (depth == 0) return null;
+                  File[] children = dir.listFiles();
+                  if (children == null) return null;
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          File found = findGameFolderParent(c, depth - 1);
+                          if (found != null) return found;
+                      }
+                  }
+                  return null;
+              }
+
+              /** Recursively merges srcDir's children into destDir (dirs merged, files overwritten). */
+              private void moveChildrenInto(File srcDir, File destDir) {
+                  File[] children = srcDir.listFiles();
+                  if (children == null) return;
+                  for (File f : children) {
+                      File dest = new File(destDir, f.getName());
+                      if (f.isDirectory()) {
+                          if (dest.isFile()) dest.delete();
+                          dest.mkdirs();
+                          moveChildrenInto(f, dest);
+                          f.delete();
+                      } else {
+                          if (dest.isDirectory()) deleteTree(dest);
+                          if (!f.renameTo(dest)) {
+                              java.io.InputStream in = null;
+                              java.io.OutputStream out = null;
+                              try {
+                                  in = new java.io.FileInputStream(f);
+                                  out = new java.io.FileOutputStream(dest);
+                                  byte[] buf = new byte[65536];
+                                  int n;
+                                  while ((n = in.read(buf)) > 0) {
+                                      out.write(buf, 0, n);
+                                  }
+                                  out.flush();
+                                  f.delete();
+                              } catch (java.io.IOException ignored) {
+                              } finally {
+                                  try { if (out != null) out.close(); } catch (java.io.IOException ignored) {
+                                  }
+                                  try { if (in != null) in.close(); } catch (java.io.IOException ignored) {
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+              /** Moves only entries missing at the destination (never overwrites). */
+              private void fillMissing(File srcDir, File destDir) {
+                  File[] children = srcDir.listFiles();
+                  if (children == null) return;
+                  for (File f : children) {
+                      File dest = new File(destDir, f.getName());
+                      if (f.isDirectory() && dest.isDirectory()) {
+                          fillMissing(f, dest);
+                          f.delete();
+                      } else if (!dest.exists()) {
+                          f.renameTo(dest);
+                      }
+                  }
+              }
+
+              private void deleteTree(File f) {
+                  if (f.isDirectory()) {
+                      File[] ch = f.listFiles();
+                      if (ch != null) {
+                          for (File c : ch) deleteTree(c);
+                      }
+                  }
+                  f.delete();
+              }
+
+              /** Deletes dir and ancestors up to (excluding) stopDir while they are empty. */
+              private void deleteChainUpTo(File dir, File stopDir) {
+                  File cur = dir;
+                  while (cur != null && !cur.equals(stopDir)) {
+                      File parent = cur.getParentFile();
+                      cur.delete();
+                      cur = parent;
+                  }
+              }
+
+              /**
+               * Packs may nest the game files under one or more wrapper folders
+               * (e.g. files_full_map_skin184/files/models/...). Locate the folder
+               * that actually contains models/imglist.dat and merge its contents
+               * up to the root, so the game finds models/, data/, texdb/ etc.
+               * next to each other - otherwise it launches with missing folders
+               * and dies straight back to the launcher.
+               */
+              private void normalizeWrapperDir(File targetDir) {
+                  File contentRoot = findContentRoot(targetDir, 4);
+                  // Merge any other top-level wrapper holding game folders first
+                  // (non-destructive fill when it has no verified models/imglist.dat);
+                  // the verified content root is merged last and wins.
+                  File[] children = targetDir.listFiles();
+                  if (children != null) {
+                      for (File c : children) {
+                          if (!c.isDirectory() || c.equals(contentRoot)) continue;
+                          String cn = c.getName().toLowerCase(Locale.US);
+                          if (cn.equals("models") || cn.equals("data") || cn.equals("anim")
+                                  || cn.equals("audio") || cn.equals("texdb") || cn.equals("samp")) {
+                              continue;
+                          }
+                          File sub = findContentRoot(c, 3);
+                          if (sub != null) {
+                              moveChildrenInto(sub, targetDir);
+                              deleteChainUpTo(sub, targetDir);
+                          } else {
+                              File gp = findGameFolderParent(c, 3);
+                              if (gp != null) {
+                                  fillMissing(gp, targetDir);
+                                  deleteChainUpTo(gp, targetDir);
+                              }
+                          }
+                      }
+                  }
+                  if (contentRoot != null && !contentRoot.equals(targetDir)) {
+                      moveChildrenInto(contentRoot, targetDir);
+                      deleteChainUpTo(contentRoot, targetDir);
+                  }
+                  try {
+                      StringBuilder sb = new StringBuilder();
+                      File[] top = targetDir.listFiles();
+                      if (top != null) {
+                          for (File f : top) {
+                              sb.append(f.getName());
+                              if (f.isDirectory()) sb.append('/');
+                              sb.append(", ");
+                          }
+                      }
+                      com.multirium.mobile.core.BootDiagnostics.mark("Pack top-level after unpack: " + sb);
+                  } catch (Throwable ignored) {
+                  }
+              }
+
+          '''
+          s = s[:i] + new_block + s[j:]
+          p.write_text(s)
+          print("patched normalizeWrapperDir (deep wrapper lift) OK")
+          PY
+          # NOTE (237): the 235/236 in-place delta pack updater is REMOVED - it
+          # forced a half-swapped pack over existing installs (new-pack files
+          # merged into the other pack's leftovers), so the game crashed on
+          # launch and kept auto-restarting. Pack flow is now the stock source
+          # behaviour (same as build 234): map link = original Dropbox
+          # files.zip exactly as in source, marker = "v1 installed", Play
+          # launches the installed game or downloads the pack only when
+          # nothing is installed.
+          # SC store patch (CI copy only): point ScConfig at the Supabase
+          # sc-payments edge backend (test Key ID embedded; the Key Secret
+          # stays in Supabase secrets as SC_RAZORPAY_KEY_SECRET, never in the
+          # app) and make ScStoreActivity verify the payment with the backend
+          # (signature check + server-side payment fetch) on success.
+          # Anchor-based; fails loudly if anchors are missing. Idempotent:
+          # skipped when the source already points at sc-payments.
+          python3 - <<'PY'
+          import pathlib
+
+          pcfg = pathlib.Path("app/src/main/java/com/multirium/mobile/shadowplay/ScConfig.java")
+          scfg = pcfg.read_text()
+          if "functions/v1/sc-payments" in scfg:
+              print("ScConfig already points at sc-payments - skipping SC store patch")
+              raise SystemExit(0)
+          assert scfg.count('PAYMENT_API_URL = ""') == 1
+          scfg = scfg.replace('PAYMENT_API_URL = ""', 'PAYMENT_API_URL = "https://eimgcodrshaqaywkvhbo.supabase.co/functions/v1/sc-payments"')
+          assert scfg.count('RAZORPAY_KEY_ID = ""') == 1
+          scfg = scfg.replace('RAZORPAY_KEY_ID = ""', 'RAZORPAY_KEY_ID = "rzp_test_U7A4Hi9N0UQ0QR"')
+          pcfg.write_text(scfg)
+          print("ScConfig patched OK")
+
+          p = pathlib.Path("app/src/main/java/com/multirium/mobile/shadowplay/ScStoreActivity.java")
+          s = p.read_text()
+          assert s.count("import com.razorpay.PaymentResultListener;") == 1
+          s = s.replace("import com.razorpay.PaymentResultListener;", "import com.razorpay.PaymentResultWithDataListener;\nimport com.razorpay.PaymentData;")
+          assert s.count("implements PaymentResultListener") == 1
+          s = s.replace("implements PaymentResultListener", "implements PaymentResultWithDataListener")
+          old_success = """    @Override public void onPaymentSuccess(String id) {
+                  new AlertDialog.Builder(this).setTitle("Payment received")
+                      .setMessage("Your Shadow Coins are added within about a minute once the payment is verified. Check /spsc in game.")
+                      .setPositiveButton("OK", null).show();
+              }"""
+          new_success = """    @Override public void onPaymentSuccess(final String paymentId, final PaymentData data) {
+                  final String orderId = data != null && data.getOrderId() != null ? data.getOrderId() : "";
+                  final String signature = data != null && data.getSignature() != null ? data.getSignature() : "";
+                  new Thread(() -> {
+                      String msg = "Payment received. Verification is pending - your SC will be added within about a minute. Check /spsc in game.";
+                      try {
+                          HttpURLConnection c = (HttpURLConnection) new URL(ScConfig.PAYMENT_API_URL + "/sc/verify").openConnection();
+                          c.setRequestMethod("POST");
+                          c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setDoOutput(true);
+                          c.setRequestProperty("Content-Type", "application/json");
+                          JSONObject req = new JSONObject();
+                          req.put("order_id", orderId); req.put("payment_id", paymentId); req.put("signature", signature);
+                          OutputStream os = c.getOutputStream();
+                          os.write(req.toString().getBytes("UTF-8")); os.close();
+                          if (c.getResponseCode() == 200) msg = "Payment verified! Your Shadow Coins will be added within about a minute. Check /spsc in game.";
+                      } catch (Exception e) { /* pending: backend webhook/verify retry still credits the order */ }
+                      final String fmsg = msg;
+                      runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Payment received")
+                          .setMessage(fmsg).setPositiveButton("OK", null).show());
+                  }).start();
+              }"""
+          assert s.count(old_success) == 1
+          s = s.replace(old_success, new_success)
+          old_error = """    @Override public void onPaymentError(int code, String msg) {
+                  Toast.makeText(this, "Payment not completed. You were not charged for SC.", Toast.LENGTH_LONG).show();
+              }"""
+          new_error = """    @Override public void onPaymentError(int code, String msg, PaymentData data) {
+                  Toast.makeText(this, "Payment not completed. You were not charged for SC.", Toast.LENGTH_LONG).show();
+              }"""
+          assert s.count(old_error) == 1
+          s = s.replace(old_error, new_error)
+          p.write_text(s)
+          print("ScStoreActivity patched OK")
+          PY
+          # Launcher hub patch (CI copy only): copy the Supabase launcher
+          # account/news/admin screens from launcher_hub_src/ in this repo
+          # into the extracted source, declare them in the manifest, and
+          # show the account gate once per process from MainActivity.onCreate
+          # (right after super.onCreate, before the Firebase guard). Backend:
+          # launcher-api edge function + app_admins/launcher_news tables
+          # (roles enforced server-side; only the publishable anon key is
+          # embedded in the app). In-game login/flow is untouched.
+          # The Authorization gate java + background install unless the source
+          # already carries the FIXED_UI gate (Create Account marker);
+          # manifest activities + MainActivity hook are added only when missing.
+          if grep -q "Create Account" app/src/main/java/com/multirium/mobile/shadowplay/LauncherGateActivity.java 2>/dev/null; then
+            echo "FIXED_UI gate in source (Create Account + clean bg) - keeping source gate/background"
+          else
+            cp "$GITHUB_WORKSPACE/launcher_hub_src/LauncherGateActivity.java" app/src/main/java/com/multirium/mobile/shadowplay/
+            mkdir -p app/src/main/res/drawable-nodpi
+            find app/src/main/res -name "bg_auth_login.*" -type f -delete
+            cp "$GITHUB_WORKSPACE/launcher_hub_src/bg_auth_login.jpg" app/src/main/res/drawable-nodpi/
+          fi
+          grep -q "LauncherGateActivity" app/src/main/AndroidManifest.xml || cp "$GITHUB_WORKSPACE/launcher_hub_src/"*.java app/src/main/java/com/multirium/mobile/shadowplay/
+          python3 - <<'PY'
+          import pathlib
+
+          mp = pathlib.Path("app/src/main/AndroidManifest.xml")
+          mx = mp.read_text()
+          if "LauncherGateActivity" in mx:
+              print("manifest hub activities already declared")
+          else:
+              assert mx.count("</application>") == 1
+              acts = """        <activity
+                    android:name="com.multirium.mobile.shadowplay.LauncherGateActivity"
+                    android:screenOrientation="landscape"
+                    android:theme="@style/Theme.AppCompat.NoActionBar"
+                    android:exported="true" />
+
+          <activity
+                    android:name="com.multirium.mobile.shadowplay.LauncherNewsActivity"
+                    android:screenOrientation="landscape"
+                    android:theme="@style/Theme.AppCompat.NoActionBar"
+                    android:exported="false" />
+
+          <activity
+                    android:name="com.multirium.mobile.shadowplay.LauncherAdminActivity"
+                    android:screenOrientation="landscape"
+                    android:theme="@style/Theme.AppCompat.NoActionBar"
+                    android:exported="false" />
+
+          """
+              mx = mx.replace("</application>", acts + "    </application>")
+              mp.write_text(mx)
+              print("manifest hub activities OK")
+
+          mk = pathlib.Path("app/src/main/java/com/multirium/mobile/launcher/MainActivity.kt")
+          mkx = mk.read_text()
+          if "LauncherGateActivity" in mkx:
+              print("MainActivity gate already present")
+          else:
+              anchor = "    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)"
+              assert mkx.count(anchor) == 1, "MainActivity onCreate anchor not found"
+              stale = "        // Do not show the separate Launcher Account page on startup.\n        // Players enter the normal loading + home flow first; in-game character\n        // sign-in / registration remains handled by the existing server auth UI.\n"
+              if stale in mkx:
+                  mkx = mkx.replace(stale, "")
+                  print("removed stale gate-disable comment")
+              gate = anchor + """
+                      // Shadowplay launcher account gate (Supabase): shown once per process before the launcher home.
+                      if (!com.multirium.mobile.shadowplay.LauncherGateActivity.gateShown) {
+                          com.multirium.mobile.shadowplay.LauncherGateActivity.gateShown = true
+                          startActivity(android.content.Intent(this, com.multirium.mobile.shadowplay.LauncherGateActivity::class.java))
+                          finish()
+                          return
+                      }"""
+              mkx = mkx.replace(anchor, gate)
+              mk.write_text(mkx)
+              print("MainActivity gate patched OK")
+          PY
+          # Version bump (CI copy only): source declares 242/"1.0.0"; bump
+          # versionCode (source declares 255 Beta 1; previous build was 254) so this AAB
+          # installs as an update over it. versionName stays "1.0.0".
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 255/' app/build.gradle
+          echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
+          status=0
+          bash gradlew bundleRelease --stacktrace > build.log 2>&1 || status=$?
+          cat build.log
+          cp build.log "$GITHUB_WORKSPACE/build.log" || true
+          if [ "$status" -ne 0 ]; then
+            sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' build.log | grep -E "^e: |\.(java|kt):[0-9]+:[0-9]+:|\.java:[0-9]+: error|error:" | head -n 12 | cut -c1-300 | while IFS= read -r l; do echo "::error::JAVAC $l"; done || true
+            grep -A 8 "What went wrong" build.log | head -n 9 | cut -c1-300 | while IFS= read -r l; do echo "::error::GRADLE $l"; done || true
+          fi
+          echo "GRADLE_EXIT=$status" >> "$GITHUB_STEP_SUMMARY"
+          test "$status" -eq 0
+
+      - name: Verify AAB, signature and badging
+        run: |
+          AAB="$SRC/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$AAB"
+          ls -lh "$AAB"
+          cp "$AAB" app-release.aab
+          sha256sum app-release.aab | tee -a "$GITHUB_STEP_SUMMARY"
+          jarsigner -verify app-release.aab | tee signature.log
+          test "${PIPESTATUS[0]}" -eq 0
+          keytool -printcert -jarfile app-release.aab | tee -a signature.log
+          grep -q "CD:4A:47:4D:8D:4A:AF:09:C6:DA:1C:0C:42:AE:2E:97:98:6E:38:B1:FD:13:B4:08:3B:22:10:F9:42:01:B6:7B" signature.log
+          cat signature.log >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "import zipfile; z=zipfile.ZipFile('app-release.aab'); n=z.namelist(); assert 'BundleConfig.pb' in n, 'not an AAB'; print('AAB entries:', len(n))" | tee badging.log
+          cat badging.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowplay-source-aab
+          path: app-release.aab
+          if-no-files-found: error
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadowplay-source-logs
+          path: |
+            sdk.log
+            embed.log
+            signing.log
+            native.log
+            build.log
+            signature.log
+            badging.log
+          if-no-files-found: ignore
+
+      - name: Publish release with direct download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="playstore-beta1-255"
+          NOTES="Shadowplay RP launcher (BETA 1 + NY2027/FIXED-UI-AURA + 2ND-SERVER source (NY2027 folder + 188.127.241.74:1620 patch): Authorization login first + GPS menu + SC store Razorpay via Supabase + Supabase launcher accounts/news/admin hub) build + old map pack (com.shadowplay.rp, versionCode 255, versionName Beta 1 - source already declares 255/Beta 1 (CI sed keeps code; versionName from source) so it installs over the previous 254 build; launcher server list: Shadowplay RP 188.127.241.74:1374 + Shadowplay RP 2 188.127.241.74:1620; original 3D aura renderer restored in source (RenderAuraWorld active)), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit; reconnect retries are now bounded on every failure path (RakNet-refused and server-full attempts count toward the max of 5 and stop with a Tap Play message instead of looping forever; this AAB (app/build/outputs/bundle/release) is the Play Store upload bundle signed with the same Shadowplay Studio upload key)."
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" app-release.aab --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" app-release.aab --repo "$REPO" --title "Shadowplay RP launcher BETA 1 (255) AAB for Play Store - Shadowplay Studio signed" --notes "$NOTES"
+          fi
+          echo "## Direct download (single AAB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$REPO/releases/download/$TAG/app-release.aab" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report diagnostics
+        if: failure()
+        run: |
+          for f in native.log build.log embed.log sdk.log; do
+            echo "::error::--- $f (tail) ---"
+            tail -n 12 "$f" 2>/dev/null | sed -e 's/\x1B\[[0-9;]*[A-Za-z]//g' | cut -c1-300 | while IFS= read -r l; do echo "::error::$f $l"; done || true
+          done

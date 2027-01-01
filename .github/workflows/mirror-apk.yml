@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ inputs.tag }}"
-          gh release download "$TAG" --pattern app-release.apk --output app-release.apk
+          gh release download "$TAG" --pattern "app-release.*" --output app-release.apk
           ls -l app-release.apk
           SIZE=$(stat -c%s app-release.apk)
           SHA=$(sha256sum app-release.apk | cut -d' ' -f1)
