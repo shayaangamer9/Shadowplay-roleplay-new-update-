@@ -8,10 +8,10 @@ name: Build Shadowplay Source APK
 # in-runner from the previous source zip on Drive (same key as the last
 # builds, verified against the donor bundle) - never committed to git.
 # Version: source declares 216 / "1.0.0"; CI copy bumps versionCode only to
-# 260 (previous build was 259) so the APK installs as an update over it.
+# 261 (previous build was 260) so the APK installs as an update over it.
 # versionName stays "1.0.0" exactly as declared in the source.
 # Output: app/build/outputs/apk/release/app-release.apk in the source tree,
-# published here as the single release asset of tag source-beta1-260.
+# published here as the single release asset of tag source-beta1-261.
 
 on:
   push:
@@ -89,9 +89,9 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          PART_IDS = ["1EVWyWPzie5UpGRgAu_R_x-KEEwTEne4O"]
-          PART_MD5 = ["b5557e995982dd652daa4f7f4698a19f"]
-          EXPECTED_MD5 = "b5557e995982dd652daa4f7f4698a19f"
+          PART_IDS = ["1w510vKBcP5frlhTnHHiKMvuf6QolqDol"]
+          PART_MD5 = ["ffffcbac8f9c03eb0a609c09e1cfd9f6"]
+          EXPECTED_MD5 = "ffffcbac8f9c03eb0a609c09e1cfd9f6"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
@@ -754,9 +754,9 @@ jobs:
               print("MainActivity gate patched OK")
           PY
           # Version bump (CI copy only): source declares 242/"1.0.0"; bump
-          # versionCode (source declares 260 Beta 1; previous build was 259) so this APK
+          # versionCode (source declares 261 Beta 1; previous build was 260) so this APK
           # installs as an update over it. versionName stays "1.0.0".
-          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 260/' app/build.gradle
+          sed -i -E 's/versionCode[[:space:]]+[0-9]+/versionCode 261/' app/build.gradle
           echo "--- version (CI copy; versionName unchanged from source) ---" | tee -a "$GITHUB_STEP_SUMMARY"
           grep -E "applicationId|versionCode|versionName" app/build.gradle | tee -a "$GITHUB_STEP_SUMMARY"
           status=0
@@ -809,12 +809,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          TAG="source-beta1-260"
-          NOTES="Shadowplay RP launcher (BETA 1 + NY2027/FIXED-UI-AURA + 2ND-SERVER source (NY2027 folder + 188.127.241.74:1620 patch): Authorization login first + GPS menu + SC store Razorpay via Supabase + Supabase launcher accounts/news/admin hub) build + old map pack (com.shadowplay.rp, versionCode 260, versionName Beta 1 - source already declares 260/Beta 1 (CI sed keeps code; versionName from source) so it installs over the previous 259 build; launcher server list: Shadowplay RP 188.127.241.74:1374 + Shadowplay RP 2 188.127.241.74:1620; original 3D aura renderer restored in source (RenderAuraWorld active)), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit; reconnect retries are now bounded on every failure path (RakNet-refused and server-full attempts count toward the max of 5 and stop with a Tap Play message instead of looping forever; now fully supports Android 8.0 (API 26) through Android 16 (API 36) including tablets (compile/target SDK 36, 16 KB-aligned native libraries, landscape game mode preserved on large screens; NEW: neon WebView store/rewards/complaints menu with AdMob rewarded ads opened from the HUD menu button (server can also push it via [SPUI]WMENU; real AdMob App ID ca-app-pub-2496936330502452~6113736648 + rewarded unit ca-app-pub-2496936330502452/5730593265; MANAGE_EXTERNAL_STORAGE permission removed (Play Store All Files Access policy); FOREGROUND_SERVICE_MEDIA_PROJECTION + FOREGROUND_SERVICE_MICROPHONE permissions and mediaProjection|microphone service type REMOVED (no Play declaration video needed))."
+          TAG="source-beta1-261"
+          NOTES="Shadowplay RP launcher (BETA 1 + NY2027/FIXED-UI-AURA + 2ND-SERVER source (NY2027 folder + 188.127.241.74:1620 patch): Authorization login first + GPS menu + SC store Razorpay via Supabase + Supabase launcher accounts/news/admin hub) build + old map pack (com.shadowplay.rp, versionCode 261, versionName Beta 1 - source already declares 261/Beta 1 (CI sed keeps code; versionName from source) so it installs over the previous 260 build; launcher server list: Shadowplay RP 188.127.241.74:1374 + Shadowplay RP 2 188.127.241.74:1620; original 3D aura renderer restored in source (RenderAuraWorld active)), signed with the Shadowplay Studio release keystore (alias shadowplay, restored in CI from the previous source zip; this zip shipped only a keystore.properties.example, no real key; map download link is the original Dropbox files.zip exactly as in source; the 235/236 in-place delta updater (which half-swapped packs and caused a restart loop) is removed - stock pack flow as in build 234 (CI explicitly ensures AuraWorld.cpp is in the native build and fails the build if the aura renderer (RenderAuraWorld) is not compiled into the native lib for either ABI); pack unpacker patched in CI to lift game files out of nested wrapper folders (deep models/imglist.dat search + merge) so Play does not launch with missing folders and exit; reconnect retries are now bounded on every failure path (RakNet-refused and server-full attempts count toward the max of 5 and stop with a Tap Play message instead of looping forever; now fully supports Android 8.0 (API 26) through Android 16 (API 36) including tablets (compile/target SDK 36, 16 KB-aligned native libraries, landscape game mode preserved on large screens; NEW: neon WebView store/rewards/complaints menu with AdMob rewarded ads opened from the HUD menu button (server can also push it via [SPUI]WMENU; real AdMob App ID ca-app-pub-2496936330502452~6113736648 + rewarded unit ca-app-pub-2496936330502452/5730593265; MANAGE_EXTERNAL_STORAGE permission removed (Play Store All Files Access policy); FOREGROUND_SERVICE_MEDIA_PROJECTION + FOREGROUND_SERVICE_MICROPHONE permissions and mediaProjection|microphone service type REMOVED (no Play declaration video needed); NEW updated ADMOB folder merged (Main Menu Hub screen + /spdaily /sppromo /stats /spfamily /fspawn /warmenu /gps /anim /inv /sptablet commands, SpWebMenu.isOpen))."
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" app-release.apk --repo "$REPO" --clobber
           else
-            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher BETA 1 (2nd server :1620 + 3D aura + Authorization login first + GPS menu + SC store + launcher hub) Beta 1 (260) - Shadowplay Studio signed" --notes "$NOTES"
+            gh release create "$TAG" app-release.apk --repo "$REPO" --title "Shadowplay RP launcher BETA 1 (2nd server :1620 + 3D aura + Authorization login first + GPS menu + SC store + launcher hub) Beta 1 (261) - Shadowplay Studio signed" --notes "$NOTES"
           fi
           echo "## Direct download (single APK)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$REPO/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
