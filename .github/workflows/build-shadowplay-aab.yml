@@ -89,9 +89,9 @@ jobs:
           set -o pipefail
           python3 - <<'PY' 2>&1 | tee embed.log
           import hashlib, html, os, re, shutil, sys, urllib.parse, urllib.request, zipfile
-          PART_IDS = ["1NS9pPIjtCWR5LgFL3q833DZOobvdVwCR"]
-          PART_MD5 = ["33b496150dcd6d3ef9bf32771a95da64"]
-          EXPECTED_MD5 = "33b496150dcd6d3ef9bf32771a95da64"
+          PART_IDS = ["1LZT5983nsB3x1U87fH2wbjOaK_GlZASb"]
+          PART_MD5 = ["a29fc3b624b90384c7db7c28c8a8abba"]
+          EXPECTED_MD5 = "a29fc3b624b90384c7db7c28c8a8abba"
           ZIP_PATH = "/tmp/shadowplay-source.zip"
           DEST = "/tmp/shadowplay-src"
           def fetch(u, data=None):
